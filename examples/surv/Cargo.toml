@@ -12,7 +12,9 @@ edition = "2024"
 # compiler_builtins = "0.1.160"
 # avr_delay = { git = "https://github.com/avr-rust/delay", branch = "cycacc" }
 avr-device = { version = "0.8.1", features = ["atmega32u4", "rt"] }
-
+usb-device = "0.3"
+usbd-hid = "0.10"
 panic-halt = "0.2.0"
+
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(surv_private)'] }
