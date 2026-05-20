@@ -29,14 +29,14 @@ static mut USING_REPORT_PROTOCOL: bool = true;
 /// or until the report status changes (e.g. the user presses a key).
 static mut IDLE_COUNT: u16 = 0;
 
-/// Current Idle period remaining. When the IDLE_COUNT value is set, this tracks
-/// the remaining number of idle milliseconds. This is separate to the IDLE_COUNT
+/// Current Idle period remaining. When the `IDLE_COUNT` value is set, this tracks
+/// the remaining number of idle milliseconds. This is separate to the `IDLE_COUNT`
 /// timer and is incremented and compared as the host may request the current
 /// idle period via a Get Idle HID class request, thus its value must be
 /// preserved.
 static mut IDLE_MS_REMAINING: u16 = 0;
 
-/// Event handler for the USB_Connect event.
+/// Event handler for the `USB_Connect` event.
 ///
 /// This function is called when the USB device is connected and begins enumeration.
 #[unsafe(no_mangle)]
@@ -44,7 +44,7 @@ pub extern "C" fn EVENT_USB_Device_Connect() {
     unsafe { USING_REPORT_PROTOCOL = true };
 }
 
-/// Event handler for the USB_ConfigurationChanged event.
+/// Event handler for the `USB_ConfigurationChanged` event.
 ///
 /// This function is called when the USB host sets the device configuration.
 #[unsafe(no_mangle)]
@@ -56,13 +56,13 @@ pub extern "C" fn EVENT_USB_Device_ConfigurationChanged() {
         config_success &= Endpoint_ConfigureEndpoint(
             KEYBOARD_IN_ENDPOINT_ADDR,
             EP_TYPE_INTERRUPT as u8,
-            HID_ENDPOINT_SIZE as u16,
+            u16::from(HID_ENDPOINT_SIZE),
             1,
         );
         config_success &= Endpoint_ConfigureEndpoint(
             MOUSE_IN_ENDPOINT_ADDR,
             EP_TYPE_INTERRUPT as u8,
-            HID_ENDPOINT_SIZE as u16,
+            u16::from(HID_ENDPOINT_SIZE),
             1,
         );
     }
@@ -70,9 +70,7 @@ pub extern "C" fn EVENT_USB_Device_ConfigurationChanged() {
     // Turn on Start-of-Frame events for tracking HID report period expiry
     unsafe { USB_Device_EnableSOFEvents() };
 
-    if !config_success {
-        panic!("Failed to configure the usb devce")
-    }
+    assert!(config_success, "Failed to configure the usb devce");
 }
 
 /// Event handler for the USB device Start Of Frame event.
@@ -105,7 +103,7 @@ pub extern "C" fn EVENT_USB_Device_ControlRequest() {
                             let keyboard_report = UsbKeyboardReportData::default();
 
                             Endpoint_Write_Control_Stream_LE(
-                                &keyboard_report as *const _ as *const c_void,
+                                (&raw const keyboard_report).cast::<c_void>(),
                                 size_of::<UsbKeyboardReportData>() as u16,
                             );
                         }
@@ -113,7 +111,7 @@ pub extern "C" fn EVENT_USB_Device_ControlRequest() {
                             let mouse_report = UsbMouseReportData::default();
 
                             Endpoint_Write_Control_Stream_LE(
-                                &mouse_report as *const _ as *const c_void,
+                                (&raw const mouse_report).cast::<c_void>(),
                                 size_of::<UsbMouseReportData>() as u16,
                             );
                         }
@@ -140,7 +138,7 @@ pub extern "C" fn EVENT_USB_Device_ControlRequest() {
                 }
                 code if code == HidClassRequests::HidReqGetProtocol as u8 => {
                     Endpoint_ClearSETUP();
-                    Endpoint_Write_8(USING_REPORT_PROTOCOL as u8);
+                    Endpoint_Write_8(u8::from(USING_REPORT_PROTOCOL));
                     Endpoint_ClearIN();
                     Endpoint_ClearStatusStage();
                 }
@@ -255,6 +253,7 @@ pub fn set_mouse_delta(x: i8, y: i8) {
 }
 
 /// Set the current delta value of the vertical movement of the mouse.
+#[must_use]
 pub fn get_mouse_delta() -> (i8, i8) {
     unsafe { (MOUSE_REPORT_DATA.x, MOUSE_REPORT_DATA.y) }
 }
@@ -312,7 +311,7 @@ pub fn send_next_mouse_report() {
 
         if Endpoint_IsReadWriteAllowed() && send_report {
             Endpoint_Write_Stream_LE(
-                &MOUSE_REPORT_DATA as *const _ as *const c_void,
+                (&raw const MOUSE_REPORT_DATA).cast::<c_void>(),
                 size_of::<UsbMouseReportData>() as u16,
                 null_mut(),
             );
@@ -349,7 +348,7 @@ pub fn send_next_keyboard_report() {
             KEYBOARD_REPORT_DATA_UPDATED = false;
 
             Endpoint_Write_Stream_LE(
-                &KEYBOARD_REPORT_DATA as *const _ as *const c_void,
+                (&raw const KEYBOARD_REPORT_DATA).cast::<c_void>(),
                 size_of::<UsbKeyboardReportData>() as u16,
                 null_mut(),
             );

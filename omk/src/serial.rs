@@ -58,8 +58,7 @@ impl Transaction {
     /// Returns the receive address and length for the transaction.
     pub fn get_receive_address<User: Keyboard + InterruptsHandler<User>>(&self) -> (*mut u8, u8) {
         match self {
-            Self::Reserved => (null_mut(), 0),
-            Self::EndOfCommunication => (null_mut(), 0),
+            Self::Reserved | Self::EndOfCommunication => (null_mut(), 0),
             Self::SyncSlave => (
                 User::SHARED_MEMORY_SLAVE.cast(),
                 size_of::<SlaveSharedMemory<User>>() as u8,
@@ -75,6 +74,7 @@ impl Transaction {
     }
 
     /// Returns the send address and length for the transaction.
+    #[must_use]
     pub fn get_send_address<User: Keyboard + InterruptsHandler<User>>(&self) -> (*const u8, u8) {
         let (address, size) = self.get_receive_address::<User>();
         (address, size)
@@ -145,7 +145,7 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
     /// Initializes the serial communication.
     ///
     /// This function sets up shared memory and configures the serial pins based on the device role (master or slave).
-    pub(crate) fn serial_init(&self) {
+    pub(crate) fn serial_init() {
         if is_master() {
             Self::soft_serial_initiator_init();
         } else {
@@ -390,7 +390,7 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
                         .as_mut_array()
                         .unwrap_unchecked() = shared.master_memory.master_matrix;
                 }
-            })
+            });
         }
     }
 
@@ -451,16 +451,13 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
 
     pub fn loop_read_until_end_of_communication() -> bool {
         loop {
-            match unsafe { Self::serial_read_data() } {
-                Ok(end) => {
-                    if end {
-                        return false;
-                    }
+            if let Ok(end) = unsafe { Self::serial_read_data() } {
+                if end {
+                    return false;
                 }
-                Err(SerialError) => {
-                    unsafe { ERROR_COUNT += 1 };
-                    return true;
-                }
+            } else {
+                unsafe { ERROR_COUNT += 1 };
+                return true;
             }
         }
     }

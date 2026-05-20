@@ -9,6 +9,7 @@
     min_generic_const_args,
     inherent_associated_types
 )]
+#![warn(clippy::nursery)]
 #![no_main]
 
 use avr_base::pins::{B1, B2, B3, B4, B5, B6, C6, D2, D5, D7, E6, F4, F5, F6, F7, Pin};

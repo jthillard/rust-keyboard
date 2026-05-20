@@ -33,6 +33,7 @@ impl<T : DataStorage> DataStorage for ProgmemRef<T> {}
 
 impl<const N: usize> BinPackedArray<N> {
     #[inline(always)]
+    #[must_use]
     pub const fn new() -> Self {
         Self { data: [0; N] }
     }
@@ -44,7 +45,7 @@ impl<const N: usize> BinPackedArray<N> {
             let index = 8 * i;
             for i in 0..8_u8 {
                 result <<= 1;
-                result += fun(loctet & 1 != 0, index as u16 + i as u16) as u8;
+                result += u8::from(fun(loctet & 1 != 0, index as u16 + u16::from(i)));
                 loctet >>= 1;
             }
             *octet = result;

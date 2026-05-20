@@ -286,7 +286,7 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
         }
     }
 
-    unsafe { *descriptor_address = address.address() as *const core::ffi::c_void };
+    unsafe { *descriptor_address = address.address().cast::<core::ffi::c_void>() };
     size as u16
 }
 

@@ -58,7 +58,7 @@ where
     F: FnOnce(&'a mut OmkKeyboard<User>, &'a mut OmkShared<User>) -> R,
 {
     atomic(|| {
-        let whole_kb = (keyboard as *mut OmkKeyboard<User>)
+        let whole_kb = core::ptr::from_mut::<OmkKeyboard<User>>(keyboard)
             .wrapping_byte_offset(-offset_of!(OmkMetaHolder<User>, keyboard).cast_signed())
             .cast::<OmkMetaHolder<User>>();
         let interupt_memory: &'a mut _ = unsafe { (*whole_kb).shared.get().as_mut_unchecked() };

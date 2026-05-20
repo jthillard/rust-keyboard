@@ -42,7 +42,7 @@ pub(crate) unsafe fn fast_encoder_task<User: Keyboard + InterruptsHandler<User>>
         User::ROTARY_ENCODER_PIN1.gpio_read_pin(),
         User::ROTARY_ENCODER_PIN2.gpio_read_pin(),
     );
-    let new_state = pad_a as u8 | ((pad_b as u8) << 1);
+    let new_state = u8::from(pad_a) | (u8::from(pad_b) << 1);
     unsafe {
         (*encoder).encoder.state = (*encoder).encoder.state << 2 | new_state;
         let add = LUT[(*encoder).encoder.state as usize % 16];
@@ -59,6 +59,7 @@ pub(crate) unsafe fn fast_encoder_task<User: Keyboard + InterruptsHandler<User>>
 
 impl<User: Keyboard> RotaryEncoder<User> {
     /// Initializes a new instance of the `RotaryEncoder` struct.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             encoder: RotaryState {

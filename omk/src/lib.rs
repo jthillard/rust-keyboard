@@ -15,8 +15,18 @@
 #![allow(incomplete_features)]
 // We are on only one proc, with one thread, so there is no need to worry about static mut ref
 #![allow(static_mut_refs)]
-#![warn(clippy::nursery)]
-#![warn(clippy::pedantic)]
+#![warn(clippy::nursery, clippy::pedantic)]
+// Theses lints from clippy pedantic are too restrictive or pointless in this project.
+// Some of these could be fixed if possible, especially for the documentation.
+#![allow(
+    clippy::inline_always,
+    clippy::cast_possible_truncation,
+    clippy::cast_possible_wrap,
+    clippy::cast_sign_loss,
+    clippy::missing_panics_doc,
+    clippy::missing_errors_doc,
+    clippy::struct_excessive_bools
+)]
 
 use avr_base::{
     pins::Pin,
@@ -67,7 +77,7 @@ pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
 
     type const MATRIX_ROWS: usize;
     type const MATRIX_COLUMNS: usize;
-    /// Smallest type containing at least MATRIX_ROWS bits
+    /// Smallest type containing at least `MATRIX_ROWS` bits
     type MatrixRowType: PartialEq
         + BitAnd<Output = Self::MatrixRowType>
         + BitOrAssign
@@ -254,7 +264,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         disable_watchdog();
         timer_init();
         let _ = Self::init_graphics();
-        self.serial_init();
+        Self::serial_init();
         RotaryEncoder::<User>::init();
         self.matrix_init();
 
@@ -306,7 +316,8 @@ impl<User: Keyboard> OmkKeyboard<User> {
 
             self.mouse_state.current_speed = User::MOUSE_BASE_SPEED
                 + libm::roundf(
-                    self.mouse_state.buttons_held_duration as f32 * User::MOUSE_ACCELERATION / 20.,
+                    f32::from(self.mouse_state.buttons_held_duration) * User::MOUSE_ACCELERATION
+                        / 20.,
                 ) as u8;
 
             if self.mouse_state.current_speed > User::MOUSE_MAX_SPEED {
@@ -360,14 +371,14 @@ impl<User: Keyboard> OmkKeyboard<User> {
 
     pub fn key_pressed(&mut self, column: u8, row: u8) {
         self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
-            self.layer as i8;
+            self.layer.cast_signed();
 
         let key = self.get_key(self.layer, column, row);
         match self.next_press_handler_override.take() {
             None => key.complete_on_pressed(self, row, column),
             Some((fun, i)) => {
                 self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
-                    -(i as i8);
+                    -i.cast_signed();
                 unsafe {
                     self.release_handler_overrides.access(i).1 = self.layer;
                 }
@@ -398,16 +409,13 @@ impl<User: Keyboard> OmkKeyboard<User> {
         press: PressHandler<User>,
         unpress: UnPressHandler<User>,
     ) -> Result<(), Oom> {
-        match self.next_press_handler_override {
-            Some(_) => {
-                //return an error
-                Err(Oom())
-            }
-            None => {
-                let i: u8 = self.release_handler_overrides.add((unpress, 0))?;
-                self.next_press_handler_override = Some((press, i));
-                Ok(())
-            }
+        if self.next_press_handler_override.is_some() {
+            //return an error
+            Err(Oom())
+        } else {
+            let i: u8 = self.release_handler_overrides.add((unpress, 0))?;
+            self.next_press_handler_override = Some((press, i));
+            Ok(())
         }
     }
 
@@ -440,6 +448,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
 
 /// Return true if `IS_KEYBOARD_RIGHT` env variable is set, false otherwise
 #[inline(always)]
+#[must_use]
 pub const fn side() -> bool {
     match option_env!("IS_KEYBOARD_RIGHT") {
         Some(x) => !x.is_empty(),
@@ -447,14 +456,17 @@ pub const fn side() -> bool {
     }
 }
 #[inline(always)]
+#[must_use]
 pub const fn is_left() -> bool {
     !side()
 }
 #[inline(always)]
+#[must_use]
 pub const fn is_right() -> bool {
     side()
 }
 #[inline(always)]
+#[must_use]
 pub const fn is_master() -> bool {
     is_left()
 }

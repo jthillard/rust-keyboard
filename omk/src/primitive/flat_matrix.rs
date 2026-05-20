@@ -52,37 +52,40 @@ impl<const COL: u8, const ROW: u8, const N: usize> Default
 }
 
 impl<const COL: u8, const ROW: u8, const N: usize> Array2D<COL, ROW, u16, BinPackedArray<N>> {
+    #[must_use]
     pub const fn new() -> Self {
-        if N != (COL as usize * ROW as usize).div_ceil(8) {
-            panic!()
-        } else {
+        if N == (COL as usize * ROW as usize).div_ceil(8) {
             Self {
                 backend: BinPackedArray { data: [0; N] },
                 _phantom: PhantomData,
             }
+        } else {
+            panic!()
         }
     }
+    #[must_use]
     pub const fn from_existing(data: BinPackedArray<N>) -> Self {
-        if N != (COL as usize * ROW as usize).div_ceil(8) {
-            panic!()
-        } else {
+        if N == (COL as usize * ROW as usize).div_ceil(8) {
             Self {
                 backend: data,
                 _phantom: PhantomData,
             }
+        } else {
+            panic!()
         }
     }
 }
 
 impl<const COL:u8, const ROW: u8, const N:usize> Array2D<COL, ROW, u16, ProgmemRef<BinPackedArray<N>>> {
+    #[must_use]
     pub const fn from_existing(data: ProgmemRef<BinPackedArray<N>>) -> Self{
-        if N != (COL as usize * ROW as usize).div_ceil(8) {
-            panic!()
-        } else {
+        if N == (COL as usize * ROW as usize).div_ceil(8) {
             Self {
                 backend: data,
                 _phantom: PhantomData,
             }
+        } else {
+            panic!()
         }
         
     }
@@ -90,13 +93,13 @@ impl<const COL:u8, const ROW: u8, const N:usize> Array2D<COL, ROW, u16, ProgmemR
 
 impl<const COL: u8, const ROW: u8, const N: usize, Data: Copy> Array2D<COL, ROW, usize, [Data; N]> {
     pub const fn new(start: Data) -> Self {
-        if N != (COL as usize * ROW as usize) {
-            panic!()
-        } else {
+        if N == (COL as usize * ROW as usize) {
             Self {
                 backend: [start; N],
                 _phantom: PhantomData,
             }
+        } else {
+            panic!()
         }
     }
 }
@@ -136,7 +139,7 @@ where
     }
 
     ///# SAFETY
-    ///the view must fit in self, aka startcol + COL >= self.col(), and same for rows
+    ///the view must fit in self, aka startcol + COL >= `self.col()`, and same for rows
     #[inline(always)]
     unsafe fn extract_ro_sized_view_unchecked<const COL: u8, const ROW: u8>(
         &self,
@@ -154,7 +157,7 @@ where
     }
 
     ///# SAFETY
-    ///the view must fit in self, aka startcol + numcol >= self.col(), and same for rows
+    ///the view must fit in self, aka startcol + numcol >= `self.col()`, and same for rows
     #[inline(always)]
     unsafe fn extract_ro_unsized_view_unchecked(
         &self,
@@ -196,7 +199,7 @@ where
     }
 
     ///# SAFETY
-    ///the view must fit in self, aka startcol + COL >= self.col(), and same for rows
+    ///the view must fit in self, aka startcol + COL >= `self.col()`, and same for rows
     #[inline(always)]
     unsafe fn extract_sized_view_unchecked<const COL: u8, const ROW: u8>(
         &mut self,
@@ -214,7 +217,7 @@ where
     }
 
     ///# SAFETY
-    ///the view must fit in self, aka startcol + numcol >= self.col(), and same for rows
+    ///the view must fit in self, aka startcol + numcol >= `self.col()`, and same for rows
     #[inline(always)]
     unsafe fn extract_unsized_view_unchecked(
         &mut self,
@@ -335,7 +338,7 @@ where
 
     #[inline(always)]
     fn backend(&self) -> &Backend {
-        self.backend.deref()
+        &self.backend
     }
 
     #[inline(always)]
@@ -367,7 +370,7 @@ where
 {
     #[inline(always)]
     fn backend_mut(&mut self) -> &mut Backend {
-        self.backend.deref_mut()
+        &mut self.backend
     }
 }
 
@@ -381,7 +384,7 @@ where
 
     #[inline(always)]
     fn backend(&self) -> &Backend {
-        self.backend.deref()
+        &self.backend
     }
 
     #[inline(always)]
@@ -412,6 +415,6 @@ where
 {
     #[inline(always)]
     fn backend_mut(&mut self) -> &mut Backend {
-        self.backend.deref_mut()
+        &mut self.backend
     }
 }

@@ -9,7 +9,7 @@ use core::{
 
 use crate::atomic::atomic;
 use crate::primitive::IndexByValue;
-use avr_base::register::*;
+use avr_base::register::{EECR, EEPE, EEARH, EEARL, EERE, EEDR, EEMPE};
 use core::hint::unlikely;
 
 /// Akin a *const T, but in eeprom
@@ -46,6 +46,7 @@ impl<T> EepromPtr<T> {
     }
     /// # Safety
     /// Must point to a correct progmem address
+    #[must_use]
     pub unsafe fn read_byte(&self) -> u8 {
         #[allow(clippy::while_immutable_condition)]
         while EECR & EEPE != 0 {}
@@ -61,6 +62,7 @@ impl<T> EepromPtr<T> {
     /// Must point to a T in progmem
     /// Warning: due to potential previous write failure, if T is several bytes, all repr must be correct, and potential illegal value check must be performed
     #[inline(always)]
+    #[must_use]
     pub unsafe fn read(&self) -> T {
         let mut res = MaybeUninit::<T>::uninit();
         let mut ee_addr = *self;
@@ -73,6 +75,7 @@ impl<T> EepromPtr<T> {
         unsafe { res.assume_init() }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn cast<U>(&self) -> EepromPtr<U> {
         EepromPtr {
             ptr: self.ptr.cast(),
@@ -80,7 +83,7 @@ impl<T> EepromPtr<T> {
     }
 }
 
-impl<'a, T> Clone for EepromRef<'a, T> {
+impl<T> Clone for EepromRef<'_, T> {
     #[inline(always)]
     fn clone(&self) -> Self {
         *self
@@ -92,7 +95,7 @@ impl<T> Copy for EepromRef<'_, T> {}
 impl<'a, T> EepromRef<'a, T> {
     /// # Safety
     /// Must point to a T in progmem
-    /// no live ProgmemRefMut must overlap while this one live
+    /// no live `ProgmemRefMut` must overlap while this one live
     #[inline(always)]
     pub const unsafe fn new(ptr: *const T) -> Self {
         Self {
@@ -101,18 +104,22 @@ impl<'a, T> EepromRef<'a, T> {
         }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn as_ptr(&self) -> EepromPtr<T> {
         EepromPtr { ptr: self.ptr }
     }
     #[inline(always)]
+    #[must_use]
     pub fn read_byte(&self) -> u8 {
         unsafe { self.as_ptr().read_byte() }
     }
     #[inline(always)]
+    #[must_use]
     pub fn read(&self) -> T {
         unsafe { self.as_ptr().read() }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
     where
         'a: 'b,
@@ -141,18 +148,21 @@ impl<T> EepromPtrMut<T> {
         Self { ptr }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn as_ptr(&self) -> EepromPtr<T> {
         EepromPtr { ptr: self.ptr }
     }
     /// # Safety
     /// Must point correctly
     #[inline(always)]
+    #[must_use]
     pub unsafe fn read(&self) -> T {
         unsafe { self.as_ptr().read() }
     }
     /// # Safety
     /// Must point correctly
     #[inline(always)]
+    #[must_use]
     pub unsafe fn read_byte(&self) -> u8 {
         unsafe { self.as_ptr().read_byte() }
     }
@@ -168,13 +178,13 @@ impl<T> EepromPtrMut<T> {
             EEDR.write(data);
             EECR.write(EECR | EEMPE);
             EECR.write(EEPE);
-        })
+        });
     }
     /// # Safety
     /// Must Point correctly
     #[inline(always)]
     pub unsafe fn write(&self, data: &T) {
-        let mut dataptr: *const u8 = (data as *const T).cast();
+        let mut dataptr: *const u8 = core::ptr::from_ref::<T>(data).cast();
         let mut eeptr = *self;
         for _ in 0..size_of::<T>() {
             unsafe { eeptr.write_byte(*dataptr) };
@@ -183,6 +193,7 @@ impl<T> EepromPtrMut<T> {
         }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn cast<U>(&self) -> EepromPtrMut<U> {
         EepromPtrMut {
             ptr: self.ptr.cast(),
@@ -192,7 +203,7 @@ impl<T> EepromPtrMut<T> {
 
 impl<'a, T> EepromRefMut<'a, T> {
     /// # Safety
-    /// Only one must be created, no other ProgmemRef or ProgmemRefMut shall live at the same time
+    /// Only one must be created, no other `ProgmemRef` or `ProgmemRefMut` shall live at the same time
     #[inline(always)]
     pub const unsafe fn new(ptr: *mut T) -> Self {
         Self {
@@ -201,14 +212,17 @@ impl<'a, T> EepromRefMut<'a, T> {
         }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn as_mut_ptr(&self) -> EepromPtrMut<T> {
         EepromPtrMut { ptr: self.ptr }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn as_ptr(&self) -> EepromPtr<T> {
         EepromPtr { ptr: self.ptr }
     }
     #[inline(always)]
+    #[must_use]
     pub const fn as_ref<'b>(&'b self) -> EepromRef<'b, T>
     where
         'a: 'b,
@@ -219,10 +233,12 @@ impl<'a, T> EepromRefMut<'a, T> {
         }
     }
     #[inline(always)]
+    #[must_use]
     pub fn read(&self) -> T {
         self.as_ref().read()
     }
     #[inline(always)]
+    #[must_use]
     pub fn read_byte(&self) -> u8 {
         self.as_ref().read_byte()
     }
@@ -231,6 +247,7 @@ impl<'a, T> EepromRefMut<'a, T> {
         unsafe { self.as_mut_ptr().write(data) };
     }
     #[inline(always)]
+    #[must_use]
     pub const fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
     where
         'a: 'b,
@@ -283,6 +300,7 @@ impl<'a, T> Iterator for EepromIterator<'a, T> {
 impl<'a, const N: usize, T> EepromRef<'a, [T; N]> {
     #[inline(always)]
     #[allow(non_snake_case)]
+    #[must_use]
     pub const fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
     where
         'a: 'b,
@@ -300,6 +318,7 @@ impl<'a, const N: usize, T> EepromRef<'a, [T; N]> {
 impl<'a, const N: usize, T> EepromRefMut<'a, [T; N]> {
     #[inline(always)]
     #[allow(non_snake_case)]
+    #[must_use]
     pub const fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
     where
         'a: 'b,
@@ -341,9 +360,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRef<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        if index >= N {
-            panic!()
-        }
+        assert!(index < N, );
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,
@@ -356,9 +373,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRefMut<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        if index >= N {
-            panic!()
-        }
+        assert!(index < N, );
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,

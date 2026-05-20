@@ -278,7 +278,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
             return;
         }
         unsafe {
-            Container2DMut::set(&mut FRAMEBUF_BINARRAY, col as u16, row as u16, on);
+            Container2DMut::set(&mut FRAMEBUF_BINARRAY, u16::from(col), u16::from(row), on);
         }
         let chunk = row / OLED_BLOCK_ROWS;
         unsafe { DIRTY |= 1_u16 << chunk };
@@ -292,8 +292,8 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
 
         let char_col = char_code % User::CHAR_PER_ROWS;
         let char_row = char_code / User::CHAR_PER_ROWS;
-        let char_x: u16 = (char_col * User::CHAR_WIDTH) as u16;
-        let char_y: u16 = (char_row * User::CHAR_HEIGHT) as u16;
+        let char_x: u16 = u16::from(char_col * User::CHAR_WIDTH);
+        let char_y: u16 = u16::from(char_row * User::CHAR_HEIGHT);
         let mut buffer_view = unsafe {
             FRAMEBUF_BINARRAY
                 .extract_sized_view_unchecked::<{ User::CHAR_WIDTH }, { User::CHAR_HEIGHT }>(
@@ -304,9 +304,9 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
             for row in 0..User::CHAR_HEIGHT {
                 Container2DMut::set(
                     &mut buffer_view,
-                    col as u16,
-                    row as u16,
-                    User::FONTPLATE.get(char_x + col as u16, char_y + row as u16),
+                    u16::from(col),
+                    u16::from(row),
+                    User::FONTPLATE.get(char_x + u16::from(col), char_y + u16::from(row)),
                 );
             }
         }
@@ -389,7 +389,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
                 if x + offset_x >= display_width {
                     break;
                 }
-                view.set(x as u16, y as u16, image.get_pixel(x, y).unwrap());
+                view.set(u16::from(x), u16::from(y), image.get_pixel(x, y).unwrap());
             }
         }
         for y in offset_y..(min(display_height, offset_y + image.height)) {

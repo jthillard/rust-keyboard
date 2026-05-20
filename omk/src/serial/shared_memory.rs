@@ -12,6 +12,7 @@ pub struct MasterSharedMemory<User: Keyboard> {
 
 impl<User: Keyboard> MasterSharedMemory<User> {
     /// Creates a new instance of `MasterSharedMemory` with default values.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             master_matrix: [0.into(); _],
@@ -35,6 +36,7 @@ pub struct SlaveSharedMemory<User: Keyboard> {
 
 impl<User: Keyboard> SlaveSharedMemory<User> {
     /// Creates a new instance of `SlaveSharedMemory` with default values.
+    #[must_use]
     pub const fn new() -> Self {
         Self {
             slave_matrix: [0.into(); _],

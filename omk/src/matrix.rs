@@ -22,7 +22,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         atomic(|| {
             pin.gpio_set_pin_output();
             pin.gpio_write_pin_low();
-        })
+        });
     }
     /// Sets a GPIO pin as input with a pull-up resistor atomically.
     ///
@@ -31,11 +31,12 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub fn gpio_atomic_set_pin_input_high(pin: Pin) {
         atomic(|| {
             pin.gpio_set_pin_input_high();
-        })
+        });
     }
     /// Selects a specific row in the keyboard matrix.
     ///
     /// Returns `true` if the row was successfully selected, or `false` if no row is selected.
+    #[must_use]
     pub fn select_row(row: u8) -> bool {
         let pin = User::ROW_PINS[row as usize];
         if pin != NO_PIN {
@@ -47,6 +48,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
     /// Unselects a specific row in the keyboard matrix.
     ///
     /// Returns `true` if the row was successfully unselected, or `false` if no row is selected.
+    #[must_use]
     pub fn unselect_row(row: u8) -> bool {
         let pin = User::ROW_PINS[row as usize];
         if pin != NO_PIN {
@@ -59,16 +61,17 @@ impl<User: Keyboard> OmkKeyboard<User> {
     /// Reads the state of a specific column pin in the keyboard matrix.
     ///
     /// Returns `true` if the pin is high, or `false` if the pin is low.
+    #[must_use]
     pub fn read_matrix_pin(pin: Pin) -> bool {
-        if pin != NO_PIN {
-            pin.gpio_read_pin()
-        } else {
+        if pin == NO_PIN {
             true
+        } else {
+            pin.gpio_read_pin()
         }
     }
 
     /// Reads the columns of a specific row in the keyboard matrix and updates the matrix state.
-    fn matrix_read_cols_on_row(&self, current_matrix: &mut [User::MatrixRowType], current_row: u8) {
+    fn matrix_read_cols_on_row(current_matrix: &mut [User::MatrixRowType], current_row: u8) {
         // Start with a clear matrix row
         let mut current_row_value = 0.into();
 
@@ -94,7 +97,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
 
         // Unselect row
-        Self::unselect_row(current_row);
+        let _ = Self::unselect_row(current_row);
         delay_us::<{ MATRIX_IO_DELAY }>();
 
         // Update the matrix
@@ -104,7 +107,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
     /// Initializes the keyboard matrix by setting all rows and columns to their default states.
     pub fn matrix_init(&self) {
         for row in 0..User::ROWS_PER_HAND {
-            Self::unselect_row(row as u8);
+            let _ = Self::unselect_row(row as u8);
         }
         for col in 0..User::MATRIX_COLUMNS {
             Self::gpio_atomic_set_pin_input_high(User::COL_PINS[col]);
@@ -117,7 +120,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub fn matrix_scan(&mut self) -> bool {
         let mut new_matrix = [0.into(); User::ROWS_PER_HAND];
         for row in 0..User::ROWS_PER_HAND {
-            self.matrix_read_cols_on_row(&mut new_matrix, row as u8);
+            Self::matrix_read_cols_on_row(&mut new_matrix, row as u8);
         }
 
         let changed = if self.raw_matrix == new_matrix {

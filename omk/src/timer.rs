@@ -16,7 +16,7 @@ static TIMER: SyncUnsafeCell<u32> = SyncUnsafeCell::new(0);
 
 /// # Safety
 /// Only call from the timer interrupt, or if you want the clock to go faster ...
-/// call from timer interrupt is handled by #[keyboard_macros::entry] macro
+/// call from timer interrupt is handled by #[`keyboard_macros::entry`] macro
 #[inline(always)]
 pub(crate) unsafe fn timer_increment() {
     unsafe {
@@ -41,17 +41,20 @@ pub fn timer_init() {
 
 /// Reads the current value of the 1 cycle clock.
 #[inline(always)]
+#[must_use]
 pub fn cycles_read() -> u8 {
     TCNT1L.read()
 }
 
 /// Calculates the number of cycles elapsed since the last recorded value.
 #[inline(always)]
+#[must_use]
 pub fn cycles_elapsed(last: u8) -> u8 {
     cycles_read().wrapping_sub(last)
 }
 
 /// Reads the current timer value in milliseconds.
+#[must_use]
 pub fn timer_read() -> u32 {
     atomic(|| unsafe { core::ptr::read_volatile(TIMER.get()) })
 }
@@ -64,6 +67,7 @@ pub fn timer_read() -> u32 {
 /// let elapsed = timer_elapsed(last);
 /// ```
 #[inline(always)]
+#[must_use]
 pub fn timer_elapsed(last: u32) -> u32 {
     timer_read().wrapping_sub(last)
 }
@@ -76,6 +80,7 @@ pub fn timer_elapsed(last: u32) -> u32 {
 /// let elapsed16 = timer_elapsed16(last);
 /// ```
 #[inline(always)]
+#[must_use]
 pub fn timer_elapsed16(last: u32) -> u16 {
     (timer_elapsed(last) & 0xFFFF) as u16
 }
@@ -89,6 +94,7 @@ pub fn timer_elapsed16(last: u32) -> u16 {
 /// }
 /// ```
 #[inline(always)]
+#[must_use]
 pub fn timer_expired(future: u32) -> bool {
     future < timer_read()
 }
