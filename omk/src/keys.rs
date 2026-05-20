@@ -310,6 +310,9 @@ pub const LAYUP1: &LayerUp = &LayerUp(1);
 /// Represents a key that changes the current layer down by 1.
 pub const LAYDW1: &LayerDown = &LayerDown(1);
 
+/// Represents a key that changes the current layer to 1 when holded.
+pub const LAYHD1: &LayerHold = &LayerHold(1);
+
 /// Copy the key below itself
 pub const TRANSPARENT_UP: &TransparentUp = &TransparentUp;
 

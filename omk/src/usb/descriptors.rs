@@ -21,7 +21,9 @@ use crate::usb::MAX_KEYS;
 const FIXED_CONTROL_ENDPOINT_SIZE: u8 = 8;
 const FIXED_NUM_CONFIGURATIONS: u8 = 1;
 
-/// Type define for the device configuration descriptor structure. This must be defined in the
+/// Type define for the device configuration descriptor structure.
+///
+/// This must be defined in the
 /// application code, as the configuration descriptor contains several sub-descriptors which
 /// vary between devices, and which describe the device's usage to the host.
 pub struct UsbDescriptorConfiguration {

@@ -2,8 +2,6 @@
 #![allow(incomplete_features)]
 #![feature(
     abi_avr_interrupt,
-    generic_const_exprs,
-    generic_const_items,
     const_default,
     const_trait_impl,
     sync_unsafe_cell,
@@ -49,14 +47,6 @@ struct UserKeyboard {
 #[progmem]
 static USER_FONTPLATE: [u8; const { UserKeyboard::FONT_DIM.2 }] =
     include_font_plate!("examples/images/fontplate.png");
-
-impl omk::PrivateConfig for UserKeyboard {
-    type const ROWS_PER_HAND: usize = const { Self::MATRIX_ROWS / 2 };
-    type const MATRIX_KEYS_COUNT: usize = const { Self::MATRIX_ROWS * Self::MATRIX_COLUMNS };
-    type const FONT_SIZE: usize = const { Self::FONT_DIM.2 };
-    type const FONT_WIDTH: u8 = const { Self::FONT_DIM.0 };
-    type const FONT_HEIGHT: u8 = const { Self::FONT_DIM.1 };
-}
 
 impl Keyboard for UserKeyboard {
     // Change that if you have no screen
@@ -110,11 +100,11 @@ static KEYMAP: Keymap<UserKeyboard> = {
     use omk::keys::*;
     #[rustfmt::skip]
     [[
-        ESCAPE, KC_1,   KC_2,   KC_3,   KC_4,   KC_5,   KC_6,   KC_7,   KC_8,   KC_9,   KC_0,   DELETE,
-        TAB,    KC_Q,   KC_W,   KC_E,   KC_R,   KC_T,   KC_Y,   KC_U,   KC_I,   KC_O,   KC_P,   BCKSPC,
-        L_SHFT, KC_A,   KC_S,   KC_D,   KC_F,   KC_G,   KC_H,   KC_J,   KC_K,   KC_L,   SMICLN, ENTER,
-        L_SHFT, KC_Z,   KC_X,   KC_C,   KC_V,   KC_B,   KC_N,   KC_M,   COMMA,  DOT,    SLASH,  R_SHFT,
-        L_GUI,  L_ALT,  &LayerHold(1), SPACE,  L_CTRL, NO_OP,  NO_OP,  R_CTRL, SPACE,  R_ALT,  L_ALT,  R_GUI,
+        ESCAPE, KC_1,  KC_2,   KC_3,  KC_4,   KC_5,  KC_6,  KC_7,   KC_8,  KC_9,  KC_0,   DELETE,
+        TAB,    KC_Q,  KC_W,   KC_E,  KC_R,   KC_T,  KC_Y,  KC_U,   KC_I,  KC_O,  KC_P,   BCKSPC,
+        L_SHFT, KC_A,  KC_S,   KC_D,  KC_F,   KC_G,  KC_H,  KC_J,   KC_K,  KC_L,  SMICLN, ENTER,
+        L_SHFT, KC_Z,  KC_X,   KC_C,  KC_V,   KC_B,  KC_N,  KC_M,   COMMA, DOT,   SLASH,  R_SHFT,
+        L_GUI,  L_ALT, LAYHD1, SPACE, L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE, R_ALT, L_ALT,  R_GUI,
     ],[
         KC_F12, KC_F1,  KC_F2,  KC_F3,  KC_F4,  KC_F5,  KC_F6,  KC_F7,  KC_F8,  KC_F9,  KC_F10, KC_F11,
         TAB,    TAB,    HOME,   ARRO_U, END,    PAGE_UP,PRIV_K1, &MouseLeftClick,   &MouseUp,   &MouseRightClick,   RESET,   BCKSPC,

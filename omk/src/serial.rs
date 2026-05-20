@@ -23,9 +23,10 @@ use crate::{
 const SERIAL_DELAY: u64 = 3; // in microseconds
 const SERIAL_DELAY_CYCLES: u64 = SERIAL_DELAY * (F_CPU / 1_000_000); // Must be less than 255 due to many cast to u8
 
-const _: () = if SERIAL_DELAY_CYCLES > 255 {
-    panic!("SERIAL_DELAY_CYCLES must be less or equal to 255 to fit in a u8")
-};
+const _: () = assert!(
+    SERIAL_DELAY_CYCLES <= 255,
+    "SERIAL_DELAY_CYCLES must be less or equal to 255 to fit in a u8"
+);
 
 const SERIAL_DELAY_HALF_CYCLES: u64 = SERIAL_DELAY_CYCLES / 2;
 
@@ -57,17 +58,17 @@ impl Transaction {
     /// Returns the receive address and length for the transaction.
     pub fn get_receive_address<User: Keyboard + InterruptsHandler<User>>(&self) -> (*mut u8, u8) {
         match self {
-            Transaction::Reserved => (null_mut(), 0),
-            Transaction::EndOfCommunication => (null_mut(), 0),
-            Transaction::SyncSlave => (
+            Self::Reserved => (null_mut(), 0),
+            Self::EndOfCommunication => (null_mut(), 0),
+            Self::SyncSlave => (
                 User::SHARED_MEMORY_SLAVE.cast(),
                 size_of::<SlaveSharedMemory<User>>() as u8,
             ),
-            Transaction::SyncMaster => (
+            Self::SyncMaster => (
                 { User::SHARED_MEMORY_MASTER.cast() },
                 size_of::<MasterSharedMemory<User>>() as u8,
             ),
-            Transaction::User => {
+            Self::User => {
                 todo!()
             }
         }
@@ -144,7 +145,7 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
     /// Initializes the serial communication.
     ///
     /// This function sets up shared memory and configures the serial pins based on the device role (master or slave).
-    pub(crate) fn serial_init(&mut self) {
+    pub(crate) fn serial_init(&self) {
         if is_master() {
             Self::soft_serial_initiator_init();
         } else {
@@ -162,7 +163,7 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
 
         // Enable INT1
         EIMSK.write(EIMSK | 1 << 2);
-        EICRA.write(EICRA & !(1 << 5 | 1 << 4))
+        EICRA.write(EICRA & !(1 << 5 | 1 << 4));
     }
 
     fn trigger_serial_interrupt() {

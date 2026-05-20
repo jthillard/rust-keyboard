@@ -164,10 +164,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
                         if self.previous_matrix[row as usize] & (1 << column).into()
                             != current_press
                         {
-                            if current_press != 0.into() {
-                                self.key_pressed(column, row)
+                            if current_press == 0.into() {
+                                self.key_released(column, row);
                             } else {
-                                self.key_released(column, row)
+                                self.key_pressed(column, row);
                             }
                         }
                     }

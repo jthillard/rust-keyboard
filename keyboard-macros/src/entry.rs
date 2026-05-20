@@ -45,6 +45,13 @@ pub fn entry_impl(args: TokenStream, item: TokenStream) -> TokenStream {
             const KEYBOARD: &omk::OmkMetaHolder<#userkbtype> = &_THE_KEYBOARD;
         }
 
+        impl omk::PrivateConfig for #userkbtype {
+            type const ROWS_PER_HAND: usize = const { Self::MATRIX_ROWS / 2 };
+            type const MATRIX_KEYS_COUNT: usize = const { Self::MATRIX_ROWS * Self::MATRIX_COLUMNS };
+            type const FONT_SIZE: usize = const { Self::FONT_DIM.2 };
+            type const FONT_WIDTH: u8 = const { Self::FONT_DIM.0 };
+            type const FONT_HEIGHT: u8 = const { Self::FONT_DIM.1 };
+        }
 
         #[unsafe(no_mangle)]
         extern "avr-interrupt" fn __vector_3() {

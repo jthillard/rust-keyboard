@@ -203,7 +203,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         T: Container2D<usize, Backend, SliceContainer: IndexByValue<usize, Data = u8>>,
     >(
         starting_row: u8,
-        data: T,
+        data: &T,
     ) -> Result<(), I2CError> {
         if !User::HAVE_SCREEN {
             return Ok(());
@@ -211,7 +211,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         Self::oled_goto(starting_row, 0)?;
 
         Self::oled_send_iter(
-            [I2C_DATA].into_iter().chain(
+            core::iter::once(I2C_DATA).chain(
                 (0..data.row())
                     .flat_map(|row| (0..4_u8).map(move |col| (col as usize, row as usize)))
                     .map(|(col, row)| data.get(col, row)),
@@ -230,11 +230,11 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         }
 
         if activity_has_occured {
-            if !unsafe { OLED_ACTIVE } {
-                Self::oled_on()?;
-            } else {
+            if unsafe { OLED_ACTIVE } {
                 // Update timeout
                 unsafe { NEXT_OLED_TIMEOUT = timer_read() + OLED_TIMEOUT };
+            } else {
+                Self::oled_on()?;
             }
         } else {
             if !unsafe { OLED_ACTIVE } {
@@ -251,7 +251,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
 
         for chunk in 0..OLED_BLOCK_COUNT {
             if (unsafe { DIRTY } & (1_u16 << chunk)) != 0 {
-                Self::oled_draw_lines(chunk * OLED_BLOCK_ROWS, unsafe {
+                Self::oled_draw_lines(chunk * OLED_BLOCK_ROWS, &unsafe {
                     framebuffer_as_u8.extract_sized_view_unchecked::<4, OLED_BLOCK_ROWS>(
                         0,
                         chunk * OLED_BLOCK_ROWS,
@@ -359,7 +359,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         for ascii in text {
             if offset_x + User::CHAR_WIDTH >= OLED_DISPLAY_HEIGHT {
                 offset_x = 0;
-                offset_y += User::CHAR_HEIGHT
+                offset_y += User::CHAR_HEIGHT;
             }
             Self::draw_char(ascii, offset_x, offset_y);
             offset_x += User::CHAR_WIDTH;
@@ -407,7 +407,8 @@ pub struct OmkImage<const N: usize> {
 }
 
 impl<const N: usize> OmkImage<N> {
-    pub fn get_pixel(&self, x: u8, y: u8) -> Option<bool> {
+    #[must_use]
+    pub const fn get_pixel(&self, x: u8, y: u8) -> Option<bool> {
         if x >= self.width || y >= self.height {
             return None;
         }

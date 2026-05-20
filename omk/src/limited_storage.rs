@@ -3,9 +3,11 @@ union Item<T: Copy> {
     next_avail: u8,
     item: T,
 }
-impl<T:Copy + const Destruct> Item<T> {
+impl<T: Copy + const Destruct> Item<T> {
     const fn next(i: usize) -> Self {
-        Self {next_avail: (i+1) as u8}
+        Self {
+            next_avail: (i + 1) as u8,
+        }
     }
 }
 
@@ -31,7 +33,7 @@ impl<const SIZE: usize, T: Copy + const Destruct> LimitedStorage<SIZE, T> {
     }
     /// add an element, return the storage index (needed for retrieval)
     /// or None if there is no more available room
-    pub fn add(&mut self,elt: T) -> Result<u8,Oom> {
+    pub const fn add(&mut self, elt: T) -> Result<u8, Oom> {
         let tmp = self.next_avail;
         if tmp == SIZE as u8 {
             Err(Oom())
@@ -46,7 +48,7 @@ impl<const SIZE: usize, T: Copy + const Destruct> LimitedStorage<SIZE, T> {
     }
     /// # Safety
     /// index must be a value obtained from add, and only once
-    pub unsafe fn pop(&mut self, index: u8) -> T{
+    pub const unsafe fn pop(&mut self, index: u8) -> T {
         // "Safe" because of this fun requirement
         let tmp = unsafe { self.storage[index as usize].item };
         self.storage[index as usize].next_avail = self.next_avail;
@@ -55,8 +57,7 @@ impl<const SIZE: usize, T: Copy + const Destruct> LimitedStorage<SIZE, T> {
     }
     /// # Safety
     /// index must be a value obtained from add, and only once
-    pub unsafe fn access(&mut self,index: u8) -> &mut T {
+    pub const unsafe fn access(&mut self, index: u8) -> &mut T {
         unsafe { &mut self.storage[index as usize].item }
     }
 }
-

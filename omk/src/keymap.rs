@@ -2,7 +2,7 @@
 //! It provides the foundation for defining and managing keyboard layers and key actions.
 
 use crate::{
-    Keyboard, OmkKeyboard,
+    Keyboard, OmkKeyboard, PrivateConfig,
     usb::events::{add_code, remove_code},
 };
 
@@ -53,9 +53,9 @@ impl<User: Keyboard> CustomKey<User> for Key {
 /// Represents a single layer in the keymap.
 ///
 /// Each layer is a flat "2D" array of custom keys.
-pub type Layer<User: Keyboard> = [&'static dyn CustomKey<User>; User::MATRIX_KEYS_COUNT];
+pub type Layer<User> = [&'static dyn CustomKey<User>; <User as PrivateConfig>::MATRIX_KEYS_COUNT];
 
 /// Represents the entire keymap, consisting of multiple layers.
 ///
 /// The keymap is a 3D array where each layer contains a 2D array of custom keys.
-pub type Keymap<User: Keyboard> = [Layer<User>; User::LAYER_COUNT];
+pub type Keymap<User> = [Layer<User>; <User as Keyboard>::LAYER_COUNT];

@@ -3,6 +3,8 @@
 
 const I2C_TIMEOUT_INFINITE: u32 = u16::MAX as u32;
 
+use avr_base::F_CPU;
+
 use crate::timer::timer_elapsed16;
 use crate::timer::timer_read;
 use core::ptr::read_volatile;
@@ -39,8 +41,7 @@ const REP_START: u8 = 0x10; // Repeated start transmitted
 const MT_SLA_ACK: u8 = 0x18; // SLA+W transmitted, ACK received
 const MT_DATA_ACK: u8 = 0x28; // Data transmitted, ACK received
 
-const F_SCL: u64 = 400000;
-const F_CPU: u64 = 16000000;
+const F_SCL: u64 = 400_000;
 const TWBR_VAL: u8 = (((F_CPU / F_SCL) as usize - 16) / 2) as u8;
 
 /// Represents an error in I2C communication.

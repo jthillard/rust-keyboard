@@ -2,8 +2,6 @@
 #![allow(incomplete_features)]
 #![feature(
     abi_avr_interrupt,
-    generic_const_exprs,
-    generic_const_items,
     const_default,
     const_trait_impl,
     sync_unsafe_cell,
@@ -37,14 +35,6 @@ struct UserKeyboard {
 #[progmem]
 static USER_FONTPLATE: [u8; const { UserKeyboard::FONT_DIM.2 }] =
     include_font_plate!("examples/images/fontplate.png");
-
-impl omk::PrivateConfig for UserKeyboard {
-    type const ROWS_PER_HAND: usize = const { Self::MATRIX_ROWS / 2 };
-    type const MATRIX_KEYS_COUNT: usize = const { Self::MATRIX_ROWS * Self::MATRIX_COLUMNS };
-    type const FONT_SIZE: usize = const { Self::FONT_DIM.2 };
-    type const FONT_WIDTH: u8 = const { Self::FONT_DIM.0 };
-    type const FONT_HEIGHT: u8 = const { Self::FONT_DIM.1 };
-}
 
 impl Keyboard for UserKeyboard {
     const HAVE_SCREEN: bool = true;

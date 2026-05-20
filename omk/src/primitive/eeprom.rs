@@ -113,7 +113,7 @@ impl<'a, T> EepromRef<'a, T> {
         unsafe { self.as_ptr().read() }
     }
     #[inline(always)]
-    pub fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
+    pub const fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
     where
         'a: 'b,
     {
@@ -231,7 +231,7 @@ impl<'a, T> EepromRefMut<'a, T> {
         unsafe { self.as_mut_ptr().write(data) };
     }
     #[inline(always)]
-    pub fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
+    pub const fn iter_u8<'b>(&'b self) -> EepromIterator<'b, u8>
     where
         'a: 'b,
     {
@@ -283,7 +283,7 @@ impl<'a, T> Iterator for EepromIterator<'a, T> {
 impl<'a, const N: usize, T> EepromRef<'a, [T; N]> {
     #[inline(always)]
     #[allow(non_snake_case)]
-    pub fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
+    pub const fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
     where
         'a: 'b,
     {
@@ -300,7 +300,7 @@ impl<'a, const N: usize, T> EepromRef<'a, [T; N]> {
 impl<'a, const N: usize, T> EepromRefMut<'a, [T; N]> {
     #[inline(always)]
     #[allow(non_snake_case)]
-    pub fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
+    pub const fn iter_T<'b>(&'b self) -> EepromIterator<'b, T>
     where
         'a: 'b,
     {

@@ -2,8 +2,6 @@
 #![feature(
     asm_experimental_arch,
     sync_unsafe_cell,
-    generic_const_exprs,
-    generic_const_items,
     associated_type_defaults,
     const_trait_impl,
     const_convert,
@@ -17,6 +15,8 @@
 #![allow(incomplete_features)]
 // We are on only one proc, with one thread, so there is no need to worry about static mut ref
 #![allow(static_mut_refs)]
+#![warn(clippy::nursery)]
+#![warn(clippy::pedantic)]
 
 use avr_base::{
     pins::Pin,
@@ -202,7 +202,8 @@ pub struct OmkMetaHolder<User: Keyboard> {
 unsafe impl<User: Keyboard> Sync for OmkShared<User> {}
 impl<User: Keyboard> OmkMetaHolder<User> {
     /// # Safety
-    /// Should only be called as part of the keyboard_macro::entry, not manually
+    /// Should only be called as part of the `keyboard_macro::entry`, not manually
+    #[must_use]
     pub const unsafe fn new() -> Self {
         Self {
             keyboard: SyncUnsafeCell::new(OmkKeyboard {
@@ -236,7 +237,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         Self::draw_text("/!\\ PANIC".chars(), 0, 0);
         let _ = Self::render(true);
         loop {
-            delay_us::<100000>();
+            delay_us::<100_000>();
             User::RED_LED_PIN.gpio_write_pin_high();
             delay_us::<40000>();
             User::RED_LED_PIN.gpio_write_pin_low();
@@ -313,16 +314,16 @@ impl<User: Keyboard> OmkKeyboard<User> {
             }
 
             if self.mouse_state.up {
-                y -= self.mouse_state.current_speed as i8;
+                y -= self.mouse_state.current_speed.cast_signed();
             }
             if self.mouse_state.down {
-                y += self.mouse_state.current_speed as i8;
+                y += self.mouse_state.current_speed.cast_signed();
             }
             if self.mouse_state.left {
-                x -= self.mouse_state.current_speed as i8;
+                x -= self.mouse_state.current_speed.cast_signed();
             }
             if self.mouse_state.right {
-                x += self.mouse_state.current_speed as i8;
+                x += self.mouse_state.current_speed.cast_signed();
             }
             set_mouse_delta(x, y);
         } else {
@@ -331,17 +332,17 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
-    pub fn get_layer_up(&mut self, count: u8) -> u8 {
+    pub const fn get_layer_up(&mut self, count: u8) -> u8 {
         self.layer - count
     }
-    pub fn get_layer_down(&mut self, count: u8) -> u8 {
+    pub const fn get_layer_down(&mut self, count: u8) -> u8 {
         self.layer + count
     }
-    pub fn layer_up(&mut self, count: u8) {
+    pub const fn layer_up(&mut self, count: u8) {
         self.layer += count;
     }
 
-    pub fn layer_down(&mut self, count: u8) {
+    pub const fn layer_down(&mut self, count: u8) {
         self.layer -= count;
     }
     pub fn get_key(&self, layer: u8, column: u8, row: u8) -> &'static dyn CustomKey<User> {
@@ -379,15 +380,15 @@ impl<User: Keyboard> OmkKeyboard<User> {
         let key_actual_layer =
             self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize];
         if key_actual_layer >= 0 {
-            self.get_key(key_actual_layer as u8, column, row)
-                .complete_on_released(self, row, column, key_actual_layer as u8);
+            self.get_key(key_actual_layer.cast_unsigned(), column, row)
+                .complete_on_released(self, row, column, key_actual_layer.cast_unsigned());
         } else {
             let (fun, layer) = unsafe {
                 self.release_handler_overrides
-                    .pop((-key_actual_layer) as u8)
+                    .pop((-key_actual_layer).cast_unsigned())
             };
             let key = self.get_key(layer, column, row);
-            fun(key, row, column, layer, self)
+            fun(key, row, column, layer, self);
         }
     }
     /// Try to register a new press / release handler pair, if there is available space for the release.

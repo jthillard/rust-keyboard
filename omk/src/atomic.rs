@@ -48,7 +48,7 @@ where
 
 #[inline(always)]
 /// # Safety
-/// Due to the fact that this spawn a new mutable ref on the UnsafeCells, you should not call this function in itself (in the closure passed to itself)
+/// Due to the fact that this spawn a new mutable ref on the `UnsafeCells`, you should not call this function in itself (in the closure passed to itself)
 /// That include calling some library function that may at their discretion use that fonction
 pub unsafe fn atomic_access<'a, User: Keyboard, F, R>(
     keyboard: &'a mut OmkKeyboard<User>,
@@ -59,7 +59,7 @@ where
 {
     atomic(|| {
         let whole_kb = (keyboard as *mut OmkKeyboard<User>)
-            .wrapping_byte_offset(-(offset_of!(OmkMetaHolder<User>, keyboard) as isize))
+            .wrapping_byte_offset(-offset_of!(OmkMetaHolder<User>, keyboard).cast_signed())
             .cast::<OmkMetaHolder<User>>();
         let interupt_memory: &'a mut _ = unsafe { (*whole_kb).shared.get().as_mut_unchecked() };
         f(keyboard, interupt_memory)

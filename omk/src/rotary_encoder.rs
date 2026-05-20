@@ -83,9 +83,9 @@ impl<User: Keyboard> RotaryEncoder<User> {
         unsafe {
             atomic_access(kb, |_, shared| {
                 let encoder = &mut shared.rotary_encoder.encoder;
+                let this = encoder.pulses.0 / User::ROTARY_ENCODER_RESOLUTION;
+                encoder.pulses %= User::ROTARY_ENCODER_RESOLUTION;
                 if is_master() {
-                    let this = encoder.pulses.0 / User::ROTARY_ENCODER_RESOLUTION;
-                    encoder.pulses %= User::ROTARY_ENCODER_RESOLUTION;
                     let other_new = shared.slave_memory.slave_rotary_encoder_pulses;
                     let other =
                         (other_new - encoder.prev_other_pulses).0 / User::ROTARY_ENCODER_RESOLUTION;
@@ -96,8 +96,6 @@ impl<User: Keyboard> RotaryEncoder<User> {
                         );
                     (this, other)
                 } else {
-                    let this = encoder.pulses.0 / User::ROTARY_ENCODER_RESOLUTION;
-                    encoder.pulses %= User::ROTARY_ENCODER_RESOLUTION;
                     let other_new = shared.master_memory.master_rotary_encoder_pulses;
                     let other =
                         (other_new - encoder.prev_other_pulses).0 / User::ROTARY_ENCODER_RESOLUTION;
