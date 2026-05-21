@@ -1,5 +1,6 @@
 use keyboard_macros::{include_image, progmem};
-use omk::{PrivateConfig, is_left, progmem};
+use omk::serial::ERROR_COUNT;
+use omk::{Keyboard, PrivateConfig, is_left, progmem};
 use omk::{graphics::OmkImage, is_master};
 
 use crate::{Kb, UserKeyboard};
@@ -18,11 +19,20 @@ static GRID: OmkImage<24, 17, 51> = const {
 };
 
 pub fn init_oled(_kb: &Kb) {
-    if !is_master() {
+    if is_master() {
+        Kb::draw_image(RUST, 0, 0);
+    } else {
         Kb::draw_image(FERRIS, 0, 0);
-        Kb::draw_image(RUST, 0, 25);
+        Kb::draw_text("SURV".chars(), 0, 25);
+        Kb::draw_text("SOFLE".chars(), 0, 25 + UserKeyboard::CHAR_HEIGHT);
     }
-    Kb::draw_image(GRID, 4, 70);
+    Kb::draw_image(GRID, 4, 60);
+
+    // Communication errors
+    Kb::draw_text("E:".chars(), 0, 128 - UserKeyboard::CHAR_HEIGHT);
+
+    // Rotary encoders
+    Kb::draw_text("R:".chars(), 0, 128 - UserKeyboard::CHAR_HEIGHT * 2);
 }
 
 pub fn oled_task(kb: &mut Kb) {
@@ -32,10 +42,24 @@ pub fn oled_task(kb: &mut Kb) {
         // Show current layer
         if user.last_layer != kb.layer {
             user.last_layer = kb.layer;
-            Kb::draw_text(if kb.layer == 0 { "BASE " } else { "NAVIG" }.chars(), 0, 0);
+            Kb::draw_text(if kb.layer == 0 { "BASE " } else { "NAVIG" }.chars(), 0, 36);
         }
     }
-    Kb::draw_u8(user.rotary_state as u8, 0, 100);
+
+    // Communication errors
+    Kb::draw_u8(
+        unsafe { ERROR_COUNT },
+        UserKeyboard::CHAR_WIDTH * 2,
+        128 - UserKeyboard::CHAR_HEIGHT,
+    );
+}
+
+pub fn rotary_oled_task(state: i8) {
+    Kb::draw_u8(
+        state as u8,
+        UserKeyboard::CHAR_WIDTH * 2,
+        128 - UserKeyboard::CHAR_HEIGHT * 2,
+    );
 }
 
 pub fn draw_key(_keyboard: &mut Kb, mut column: u8, mut row: u8, pressed: bool) {
@@ -51,7 +75,7 @@ pub fn draw_key(_keyboard: &mut Kb, mut column: u8, mut row: u8, pressed: bool) 
         column = 5 - column;
     }
 
-    let mut offset: (i8, u8) = if is_left() { (5, 71) } else { (-2 - 24, 71) };
+    let mut offset: (i8, u8) = (if is_left() { 5 } else { -2 - 24 }, 61);
 
     if row == UserKeyboard::ROWS_PER_HAND as u8 - 1 {
         offset.0 += 6;

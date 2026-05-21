@@ -5,6 +5,7 @@ use crate::Keyboard;
 
 /// Represents the shared memory for a master device in the serial communication system.
 #[derive(Debug, Clone, Copy)]
+#[repr(C, packed)]
 pub struct MasterSharedMemory<User: Keyboard> {
     pub(crate) master_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
     pub(crate) master_rotary_encoder_pulses: Wrapping<i8>,
@@ -29,6 +30,7 @@ impl<User: Keyboard> Default for MasterSharedMemory<User> {
 }
 /// Represents the shared memory for a slave device in the serial communication system.
 #[derive(Debug, Clone, Copy)]
+#[repr(C, packed)]
 pub struct SlaveSharedMemory<User: Keyboard> {
     pub(crate) slave_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
     pub(crate) slave_rotary_encoder_pulses: Wrapping<i8>,

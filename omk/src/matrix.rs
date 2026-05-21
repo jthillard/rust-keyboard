@@ -162,11 +162,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
             for row in 0..User::MATRIX_ROWS as u8 {
                 if self.previous_matrix[row as usize] != self.current_matrix[row as usize] {
                     for column in 0..User::MATRIX_COLUMNS as u8 {
-                        let current_press =
-                            self.current_matrix[row as usize] & (1 << column).into();
-                        if self.previous_matrix[row as usize] & (1 << column).into()
-                            != current_press
-                        {
+                        let mut column_mask: User::MatrixRowType = 1.into();
+                        column_mask <<= column;
+                        let current_press = self.current_matrix[row as usize] & column_mask;
+                        if self.previous_matrix[row as usize] & column_mask != current_press {
                             if current_press == 0.into() {
                                 User::key_changed(self, column, row, false);
                                 self.key_released(column, row);

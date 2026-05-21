@@ -18,7 +18,7 @@ use keyboard_macros::{entry, image_dimension, include_font_plate};
 use omk::keymap::Keymap;
 use omk::progmem::ProgmemRef;
 use omk::usb::{set_horizontal_wheel_delta, set_vertical_wheel_delta};
-use omk::{Keyboard, OmkKeyboard, is_left, progmem};
+use omk::{Keyboard, OmkKeyboard, is_left, is_master, progmem};
 
 mod oled;
 
@@ -81,19 +81,24 @@ impl Keyboard for UserKeyboard {
 
     fn rotary_encoder_handler(keyboard: &mut OmkKeyboard<Self>, rotary: (i8, i8)) {
         if is_left() {
+            keyboard.user.rotary_state += rotary.0;
+        } else {
+            keyboard.user.rotary_state += rotary.1;
+        }
+
+        if is_master() {
             // scroll faster in navigation layer
             let multiplier = if keyboard.layer == 1 { 2 } else { 1 };
 
             if rotary.1 != 0 {
-                keyboard.user.rotary_state += rotary.1;
                 set_vertical_wheel_delta(-rotary.1 * multiplier);
             }
             if rotary.0 != 0 {
                 set_horizontal_wheel_delta(rotary.0 * multiplier);
             }
-        } else {
-            keyboard.user.rotary_state += rotary.0;
         }
+
+        oled::rotary_oled_task(keyboard.user.rotary_state);
     }
 
     fn key_changed(keyboard: &mut Kb, column: u8, row: u8, pressed: bool) {

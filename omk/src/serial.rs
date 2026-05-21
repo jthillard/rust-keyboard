@@ -20,7 +20,7 @@ use crate::{
     timer::cycles_read,
 };
 
-const SERIAL_DELAY: u64 = 3; // in microseconds
+const SERIAL_DELAY: u64 = 6; // in microseconds
 const SERIAL_DELAY_CYCLES: u64 = SERIAL_DELAY * (F_CPU / 1_000_000); // Must be less than 255 due to many cast to u8
 
 const _: () = assert!(
