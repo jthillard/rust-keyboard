@@ -187,7 +187,7 @@ pub struct OmkMouse<User> {
     pub down: bool,
     pub left: bool,
     pub right: bool,
-    buttons_held_duration: u8,
+    buttons_held_duration: u16,
     current_speed: u8,
     _phantom: PhantomData<User>,
 }
@@ -332,14 +332,16 @@ impl<User: Keyboard> OmkKeyboard<User> {
             let (mut x, mut y) = get_mouse_delta();
             self.mouse_state.buttons_held_duration += 1;
 
-            self.mouse_state.current_speed = User::MOUSE_BASE_SPEED
+            let new_speed = f32::from(User::MOUSE_BASE_SPEED)
                 + libm::roundf(
                     f32::from(self.mouse_state.buttons_held_duration) * User::MOUSE_ACCELERATION
-                        / 20.,
-                ) as u8;
+                        / 300.,
+                );
 
-            if self.mouse_state.current_speed > User::MOUSE_MAX_SPEED {
+            if new_speed > f32::from(User::MOUSE_MAX_SPEED) {
                 self.mouse_state.current_speed = User::MOUSE_MAX_SPEED;
+            } else {
+                self.mouse_state.current_speed = new_speed as u8;
             }
 
             if self.mouse_state.up {
