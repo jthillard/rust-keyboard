@@ -105,7 +105,7 @@ static KEYMAP: Keymap<UserKeyboard> =
     ,[
     ESCAPE, KC_1,   KC_2,   KC_3,   KC_4,   KC_5,   KC_6,   KC_7,   KC_8,   KC_9,   KC_0,   RESET,
     TAB,    TAB,    HOME,   ARRO_U, END,    PAGE_UP,KPSLAS, KP_7,   KP_8,   KP_9,   KC_P,   BCKSPC,
-    L_SHFT, NUMLCK, ARRO_L, ARRO_D, ARRO_R, PAGE_DW,KP_MIN, KP_4,   KP_5,   KP_6,   KP_0,   ENTER,
+    L_SHFT, NUMLCK, ARRO_L, ARRO_D, ARRO_R, PAGEDW,KP_MIN, KP_4,   KP_5,   KP_6,   KP_0,   ENTER,
     L_SHFT, KC_Z,   VOL_DO, MUTE,   VOL_UP, NO_OP,   KC_N,  KP_1,   KP_2,   KP_3,   SLASH,  L_GUI,
     L_GUI,  L_CTRL, NO_OP,  SPACE,  L_GUI,  KC_A ,   KC_A,  ENTER,R_SHFT,  L_ALT,  DELETE,  R_CTRL,
 ]]};

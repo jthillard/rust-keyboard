@@ -14,13 +14,22 @@ use crate::primitive::{
 };
 use crate::timer::{timer_expired, timer_read};
 
-static mut FRAMEBUF_BINARRAY: Array2D<32, 128, u16, BinPackedArray<{ OLED_MATRIX_SIZE }>> =
-    Array2D::<32, 128, _, BinPackedArray<{ OLED_MATRIX_SIZE }>>::new();
+static mut FRAMEBUF_BINARRAY: Array2D<
+    OLED_DISPLAY_HEIGHT,
+    OLED_DISPLAY_WIDTH,
+    u16,
+    BinPackedArray<OLED_MATRIX_SIZE>,
+> = Array2D::<OLED_DISPLAY_HEIGHT, OLED_DISPLAY_WIDTH, _, BinPackedArray<OLED_MATRIX_SIZE>>::new();
 
 fn as_u8_buf(
-    buffer: &mut Array2D<32, 128, u16, BinPackedArray<{ OLED_MATRIX_SIZE }>>,
-) -> SizedView<4, 128, usize, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]> {
-    SizedView::<4, 128, _, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]>::new(
+    buffer: &mut Array2D<
+        OLED_DISPLAY_HEIGHT,
+        OLED_DISPLAY_WIDTH,
+        u16,
+        BinPackedArray<OLED_MATRIX_SIZE>,
+    >,
+) -> SizedView<4, OLED_DISPLAY_WIDTH, usize, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]> {
+    SizedView::<4, OLED_DISPLAY_WIDTH, _, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]>::new(
         &mut buffer.backend_mut().data,
     )
 }
@@ -366,33 +375,31 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         }
     }
 
-    pub fn draw_image<const N: usize>(image: OmkImage<N>, offset_x: u8, offset_y: u8) {
+    pub fn draw_image<const W: u8, const H: u8, const N: usize>(
+        image: OmkImage<W, H, N>,
+        offset_x: u8,
+        offset_y: u8,
+    ) {
         if !User::HAVE_SCREEN {
             return;
         }
-        let mut view = unsafe {
-            FRAMEBUF_BINARRAY.extract_unsized_view_unchecked(
-                offset_x,
-                offset_y,
-                image.width,
-                image.height,
-            )
-        };
+        let mut view =
+            unsafe { FRAMEBUF_BINARRAY.extract_sized_view_unchecked::<W, H>(offset_x, offset_y) };
         let display_width = OLED_DISPLAY_HEIGHT;
         let display_height = OLED_DISPLAY_WIDTH;
 
-        for y in 0..image.height {
+        for y in 0..H {
             if y + offset_y >= display_height {
                 break;
             }
-            for x in 0..image.width {
+            for x in 0..W {
                 if x + offset_x >= display_width {
                     break;
                 }
                 view.set(u16::from(x), u16::from(y), image.get_pixel(x, y).unwrap());
             }
         }
-        for y in offset_y..(min(display_height, offset_y + image.height)) {
+        for y in offset_y..(min(display_height, offset_y + H)) {
             let block = y / OLED_BLOCK_ROWS;
             unsafe { DIRTY |= 1 << block }
         }
@@ -400,19 +407,17 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
 }
 
 #[derive(Debug, Copy, Clone)]
-pub struct OmkImage<const N: usize> {
-    pub width: u8,
-    pub height: u8,
+pub struct OmkImage<const W: u8, const H: u8, const N: usize> {
     pub bytes: [u8; N],
 }
 
-impl<const N: usize> OmkImage<N> {
+impl<const W: u8, const H: u8, const N: usize> OmkImage<H, W, N> {
     #[must_use]
     pub const fn get_pixel(&self, x: u8, y: u8) -> Option<bool> {
-        if x >= self.width || y >= self.height {
+        if x >= W || y >= H {
             return None;
         }
-        let index = y as usize * self.width as usize + x as usize;
+        let index = y as usize * W as usize + x as usize;
         let byte_index = index / 8;
         let bit_index = y % 8;
         Some((self.bytes[byte_index] >> bit_index) & 1 == 1)

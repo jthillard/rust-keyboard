@@ -104,13 +104,14 @@ pub fn include_font_plate_impl(input: TokenStream) -> TokenStream {
 pub fn include_image_impl(input: TokenStream) -> TokenStream {
     let (width, height, _, _, byte_tokens) = parse_image(input).unwrap();
 
-    let output = quote! {
-        ::include_image::OmkImage {
-            width: #width,
-            height: #height,
+    let size = (width as usize * height as usize + 1) / 8;
+
+    let output = quote! {{
+        const image: ::omk::graphics::OmkImage<#width, #height, #size> = ::omk::graphics::OmkImage {
             bytes: [#(#byte_tokens),*],
-        }
-    };
+        };
+        image
+    }};
 
     output.into()
 }
@@ -125,7 +126,11 @@ pub fn include_animation_impl(input: TokenStream) -> TokenStream {
     };
 
     let name_ident = syn::Ident::new(
-        &parsed_args.path.split("/").last().expect("invalid path")
+        &parsed_args
+            .path
+            .split("/")
+            .last()
+            .expect("invalid path")
             .to_uppercase(),
         Span::call_site().into(),
     );

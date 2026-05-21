@@ -243,6 +243,14 @@ pub fn set_vertical_wheel_delta(value: i8) {
     }
 }
 
+/// Set the current delta value of the horizontal wheel.
+pub fn set_horizontal_wheel_delta(value: i8) {
+    if unsafe { MOUSE_REPORT_DATA.h } != value {
+        unsafe { MOUSE_REPORT_DATA.h = value };
+        unsafe { MOUSE_REPORT_DATA_UPDATED = true };
+    }
+}
+
 /// Set the current delta value of the movement of the mouse.
 pub fn set_mouse_delta(x: i8, y: i8) {
     if unsafe { MOUSE_REPORT_DATA.x } != x || unsafe { MOUSE_REPORT_DATA.y } != y {
@@ -259,6 +267,15 @@ pub fn get_mouse_delta() -> (i8, i8) {
 }
 
 // Mouse clicks
+pub fn mouse_click_press(button: u8) {
+    unsafe { MOUSE_REPORT_DATA.button |= 1 << (button - 1) };
+    unsafe { MOUSE_REPORT_DATA_UPDATED = true };
+}
+pub fn mouse_click_release(button: u8) {
+    unsafe { MOUSE_REPORT_DATA.button &= !(1 << (button - 1)) };
+    unsafe { MOUSE_REPORT_DATA_UPDATED = true };
+}
+
 pub fn mouse_left_click_press() {
     unsafe { MOUSE_REPORT_DATA.button |= 0b1 };
     unsafe { MOUSE_REPORT_DATA_UPDATED = true };

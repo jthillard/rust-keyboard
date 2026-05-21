@@ -10,8 +10,9 @@ use crate::{
     keymap::{CustomKey, Key},
     serial::wait_for_next_serial_interrupt,
     usb::{
-        mouse_left_click_press, mouse_left_click_release, mouse_right_click_press,
-        mouse_right_click_release, mouse_wheel_click_press, mouse_wheel_click_release,
+        mouse_click_press, mouse_click_release, mouse_left_click_press, mouse_left_click_release,
+        mouse_right_click_press, mouse_right_click_release, mouse_wheel_click_press,
+        mouse_wheel_click_release,
     },
 };
 
@@ -103,10 +104,11 @@ pub const SCROLL_LOCK: &Key = &Key(71);
 pub const PAUSE: &Key = &Key(72);
 pub const INSERT: &Key = &Key(73);
 pub const HOME: &Key = &Key(74);
+#[key_alias(PAGEUP)]
 pub const PAGE_UP: &Key = &Key(75);
 pub const DELETE: &Key = &Key(76);
 pub const END: &Key = &Key(77);
-#[key_alias(PAGE_DW)]
+#[key_alias(PAGEDW)]
 pub const PAGE_DOWN: &Key = &Key(78);
 #[key_alias(ARRO_R)]
 pub const ARROW_RIGHT: &Key = &Key(79);
@@ -177,10 +179,8 @@ pub const CUT: &Key = &Key(123);
 pub const COPY: &Key = &Key(124);
 pub const PASTE: &Key = &Key(125);
 pub const FIND: &Key = &Key(126);
-pub const MUTE: &Key = &Key(127);
-#[key_alias(VOL_UP)]
+pub const KB_MUTE: &Key = &Key(127);
 pub const VOLUME_UP: &Key = &Key(128);
-#[key_alias(VOL_DO)]
 pub const VOLUME_DOWN: &Key = &Key(129);
 #[key_alias(CAPLOK)]
 pub const LOCKING_CAPS_LOCK: &Key = &Key(130);
@@ -280,13 +280,17 @@ pub const RIGHT_SHIFT: &Key = &Key(229);
 pub const RIGHT_ALT: &Key = &Key(230);
 #[key_alias(R_GUI)]
 pub const RIGHT_GUI: &Key = &Key(231);
+#[key_alias(M_PLAY)]
 pub const MEDIA_PLAY: &Key = &Key(232);
 pub const MEDIA_STOP: &Key = &Key(233);
 pub const MEDIA_PREVIOUS_TRACK: &Key = &Key(234);
 pub const MEDIA_NEXT_TRACK: &Key = &Key(235);
 pub const MEDIA_EJECT: &Key = &Key(236);
+#[key_alias(VOL_UP)]
 pub const MEDIA_VOLUME_UP: &Key = &Key(237);
+#[key_alias(VOL_DO)]
 pub const MEDIA_VOLUME_DOWN: &Key = &Key(238);
+#[key_alias(MUTE)]
 pub const MEDIA_MUTE: &Key = &Key(239);
 pub const MEDIA_WWW: &Key = &Key(240);
 pub const MEDIA_BACKWARD: &Key = &Key(241);
@@ -318,6 +322,27 @@ pub const TRANSPARENT_UP: &TransparentUp = &TransparentUp;
 
 /// Reset the keyboard on press
 pub const RESET: &Reset = &Reset;
+
+/// Move mouse cursor up.
+pub const MS_UP: &MouseUp = &MouseUp;
+
+/// Move mouse cursor down.
+pub const MS_DWN: &MouseDown = &MouseDown;
+
+/// Move mouse cursor left.
+pub const MS_LFT: &MouseLeft = &MouseLeft;
+
+/// Move mouse cursor right.
+pub const MS_RGT: &MouseRight = &MouseRight;
+
+/// Mouse button 1 (Left click).
+pub const MS_BT1: &MouseButton<1> = &MouseButton;
+
+/// Mouse button 2 (Right click).
+pub const MS_BT2: &MouseButton<2> = &MouseButton;
+
+/// Mouse button 3 (Wheel click).
+pub const MS_BT3: &MouseButton<3> = &MouseButton;
 
 // ******************************
 // And their impl
@@ -474,6 +499,17 @@ mouse_movement! { MouseUp, up }
 mouse_movement! { MouseDown, down }
 mouse_movement! { MouseLeft, left }
 mouse_movement! { MouseRight, right }
+
+pub struct MouseButton<const BUTTON: u8>;
+
+impl<User: Keyboard, const BUTTON: u8> CustomKey<User> for MouseButton<BUTTON> {
+    fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
+        mouse_click_press(BUTTON);
+    }
+    fn on_released(&self, _: &mut OmkKeyboard<User>) {
+        mouse_click_release(BUTTON);
+    }
+}
 
 pub struct MouseLeftClick;
 

@@ -17,8 +17,10 @@ use keyboard_macros::progmem;
 use keyboard_macros::{entry, image_dimension, include_font_plate};
 use omk::keymap::Keymap;
 use omk::progmem::ProgmemRef;
-use omk::usb::set_vertical_wheel_delta;
+use omk::usb::{set_horizontal_wheel_delta, set_vertical_wheel_delta};
 use omk::{Keyboard, OmkKeyboard, is_left, progmem};
+
+mod oled;
 
 #[cfg(surv_private)]
 mod private;
@@ -27,17 +29,19 @@ mod private;
 mod private {
     use omk::keys::DummyKey;
 
-    pub const PRIV_K1: &DummyKey = &DummyKey;
+    pub const PRIVK1: &DummyKey = &DummyKey;
 }
 
-use crate::private::PRIV_K1;
+use crate::private::PRIVK1;
 
 type Kb = OmkKeyboard<UserKeyboard>;
 
 #[entry(UserKeyboard)]
 fn main(kb: &mut Kb) {
+    oled::init_oled(kb);
     loop {
         kb.task();
+        oled::oled_task(kb);
     }
 }
 
@@ -76,15 +80,19 @@ impl Keyboard for UserKeyboard {
 
     fn rotary_encoder_handler(keyboard: &mut OmkKeyboard<Self>, rotary: (i8, i8)) {
         if is_left() {
-            keyboard.user.rotary_state += rotary.1;
-
             // scroll faster in navigation layer
             let multiplier = if keyboard.layer == 1 { 2 } else { 1 };
-            set_vertical_wheel_delta(-rotary.1 * multiplier);
+
+            if rotary.1 != 0 {
+                keyboard.user.rotary_state += rotary.1;
+                set_vertical_wheel_delta(-rotary.1 * multiplier);
+            }
+            if rotary.0 != 0 {
+                set_horizontal_wheel_delta(rotary.0 * multiplier);
+            }
         } else {
             keyboard.user.rotary_state += rotary.0;
         }
-        OmkKeyboard::<Self>::draw_u8(keyboard.user.rotary_state as u8, 0, 100);
     }
 
     type MatrixRowType = u8;
@@ -101,16 +109,16 @@ static KEYMAP: Keymap<UserKeyboard> = {
     use omk::keys::*;
     #[rustfmt::skip]
     [[
-        ESCAPE, KC_1,  KC_2,   KC_3,  KC_4,   KC_5,  KC_6,  KC_7,   KC_8,  KC_9,  KC_0,   DELETE,
-        TAB,    KC_Q,  KC_W,   KC_E,  KC_R,   KC_T,  KC_Y,  KC_U,   KC_I,  KC_O,  KC_P,   BCKSPC,
-        L_SHFT, KC_A,  KC_S,   KC_D,  KC_F,   KC_G,  KC_H,  KC_J,   KC_K,  KC_L,  SMICLN, ENTER,
-        L_SHFT, KC_Z,  KC_X,   KC_C,  KC_V,   KC_B,  KC_N,  KC_M,   COMMA, DOT,   SLASH,  R_SHFT,
-        L_GUI,  L_ALT, LAYHD1, SPACE, L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE, R_ALT, L_ALT,  R_GUI,
+        ESCAPE, KC_1,   KC_2,   KC_3,   KC_4,   KC_5,                 KC_6,   KC_7,   KC_8,   KC_9,   KC_0,   DELETE,
+        TAB,    KC_Q,   KC_W,   KC_E,   KC_R,   KC_T,                 KC_Y,   KC_U,   KC_I,   KC_O,   KC_P,   BCKSPC,
+        L_SHFT, KC_A,   KC_S,   KC_D,   KC_F,   KC_G,                 KC_H,   KC_J,   KC_K,   KC_L,   SMICLN, ENTER,
+        L_SHFT, KC_Z,   KC_X,   KC_C,   KC_V,   KC_B,                 KC_N,   KC_M,   COMMA,  DOT,    SLASH,  R_SHFT,
+                L_GUI,  L_ALT,  LAYHD1, SPACE,  L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE,  R_ALT,  L_ALT,  R_GUI,
     ],[
-        KC_F12, KC_F1,  KC_F2,  KC_F3,  KC_F4,  KC_F5,  KC_F6,  KC_F7,  KC_F8,  KC_F9,  KC_F10, KC_F11,
-        TAB,    TAB,    HOME,   ARRO_U, END,    PAGE_UP,PRIV_K1, &MouseLeftClick,   &MouseUp,   &MouseRightClick,   RESET,   BCKSPC,
-        L_SHFT, CAPLOK, ARRO_L, ARRO_D, ARRO_R, PAGE_DW,KP_MIN, &MouseLeft,   &MouseDown,   &MouseRight,   KP_0,   ENTER,
-        L_SHFT, MEDIA_PLAY,   VOL_DO, MUTE,   VOL_UP, NO_OP,  KC_N,   KC_M,   &MouseWheelClick,  DOT,    SLASH,  R_SHFT,
-        L_GUI,  L_ALT,  NO_OP,  SPACE,  L_CTRL, NO_OP,  NO_OP,  R_CTRL, SPACE,  R_ALT,  L_ALT,  R_GUI,
+        KC_F12, KC_F1,  KC_F2,  KC_F3,  KC_F4,  KC_F5,                KC_F6,  KC_F7,  KC_F8,  KC_F9,  KC_F10, KC_F11,
+        TAB,    TAB,    HOME,   ARRO_U, END,    PAGEUP,               PRIVK1, MS_BT1, MS_UP,  MS_BT2, RESET,  BCKSPC,
+        L_SHFT, CAPLOK, ARRO_L, ARRO_D, ARRO_R, PAGEDW,               KP_MIN, MS_LFT, MS_DWN, MS_RGT, KP_0,   ENTER,
+        L_SHFT, M_PLAY, VOL_DO, MUTE,   VOL_UP, NO_OP,                KC_N,   KC_M,   MS_BT3, DOT,    SLASH,  R_SHFT,
+                L_GUI,  L_ALT,  NO_OP,  SPACE,  L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE,  R_ALT,  L_ALT,  R_GUI,
     ]]
 };
