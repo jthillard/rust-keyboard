@@ -6,7 +6,7 @@ json-target-spec = true
 build-std = [ "core" ]
 
 [target.atmega32u4-none]
-rustflags = [ "-C", "target-feature=+crt-static", "-C", "target-cpu=atmega32u4", "-Zfmt-debug=none" ]
+rustflags = [ "-C", "target-feature=+crt-static", "-C", "target-cpu=atmega32u4", "-Zfmt-debug=none", "-Zlocation-detail=none" ]
 
 [env]
 AVR_CPU_FREQUENCY_HZ="16000000"

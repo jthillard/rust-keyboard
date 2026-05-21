@@ -18,6 +18,7 @@ both: right
 
 build:
 	cargo build --release -p keyboard-$(USER) -Zjson-target-spec
+	cargo bloat --release -p keyboard-$(USER) -Zjson-target-spec $(BLOAT)
 	mkdir -p build
 	cp ./target/$(TARGET_RS)/release/keyboard-$(USER).elf build/rust-keyboard.elf
 
