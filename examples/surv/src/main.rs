@@ -47,6 +47,7 @@ fn main(kb: &mut Kb) {
 
 struct UserKeyboard {
     rotary_state: i8,
+    last_layer: u8,
 }
 
 #[progmem]
@@ -95,12 +96,19 @@ impl Keyboard for UserKeyboard {
         }
     }
 
+    fn key_changed(keyboard: &mut Kb, column: u8, row: u8, pressed: bool) {
+        oled::draw_key(keyboard, column, row, pressed);
+    }
+
     type MatrixRowType = u8;
 }
 
 impl const Default for UserKeyboard {
     fn default() -> Self {
-        Self { rotary_state: 3 }
+        Self {
+            rotary_state: 0,
+            last_layer: u8::MAX,
+        }
     }
 }
 

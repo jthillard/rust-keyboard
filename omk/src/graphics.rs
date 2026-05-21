@@ -1,6 +1,7 @@
 use core::{cmp::min, iter::Iterator};
 
 use crate::i2c::I2CError;
+use crate::progmem::ProgmemRef;
 use crate::{Keyboard, OmkKeyboard, PrivateConfig, i2c, progmem};
 
 type const OLED_DISPLAY_HEIGHT: u8 = 32;
@@ -376,7 +377,7 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
     }
 
     pub fn draw_image<const W: u8, const H: u8, const N: usize>(
-        image: OmkImage<W, H, N>,
+        image: ProgmemRef<OmkImage<W, H, N>>,
         offset_x: u8,
         offset_y: u8,
     ) {
@@ -387,6 +388,8 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
             unsafe { FRAMEBUF_BINARRAY.extract_sized_view_unchecked::<W, H>(offset_x, offset_y) };
         let display_width = OLED_DISPLAY_HEIGHT;
         let display_height = OLED_DISPLAY_WIDTH;
+
+        let image = image.read();
 
         for y in 0..H {
             if y + offset_y >= display_height {
@@ -411,7 +414,7 @@ pub struct OmkImage<const W: u8, const H: u8, const N: usize> {
     pub bytes: [u8; N],
 }
 
-impl<const W: u8, const H: u8, const N: usize> OmkImage<H, W, N> {
+impl<const W: u8, const H: u8, const N: usize> OmkImage<W, H, N> {
     #[must_use]
     pub const fn get_pixel(&self, x: u8, y: u8) -> Option<bool> {
         if x >= W || y >= H {
@@ -419,7 +422,7 @@ impl<const W: u8, const H: u8, const N: usize> OmkImage<H, W, N> {
         }
         let index = y as usize * W as usize + x as usize;
         let byte_index = index / 8;
-        let bit_index = y % 8;
+        let bit_index = index % 8;
         Some((self.bytes[byte_index] >> bit_index) & 1 == 1)
     }
 }

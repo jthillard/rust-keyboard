@@ -140,6 +140,8 @@ pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
 
     fn rotary_encoder_handler(_keyboard: &mut OmkKeyboard<Self>, _rotation: (i8, i8)) {}
 
+    fn key_changed(_keyboard: &mut OmkKeyboard<Self>, _column: u8, _row: u8, _pressed: bool) {}
+
     /// A Holder for all suplementary data that you want accessible from the interrupts handlers.
     /// You need to implement Default on it for initialisation.
     type InterruptAccessibleMemory: const Default = ();
@@ -285,8 +287,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
         User: InterruptsHandler<User>,
     {
         let rotary = RotaryEncoder::<User>::task(self);
-        User::rotary_encoder_handler(self, rotary);
         let mut changed = rotary.0 != 0 || rotary.1 != 0;
+        if changed {
+            User::rotary_encoder_handler(self, rotary);
+        }
         changed |= self.matrix_task();
         self.mouse_task();
         let _ = Self::render(changed);

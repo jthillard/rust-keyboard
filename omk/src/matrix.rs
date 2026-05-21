@@ -168,8 +168,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
                             != current_press
                         {
                             if current_press == 0.into() {
+                                User::key_changed(self, column, row, false);
                                 self.key_released(column, row);
                             } else {
+                                User::key_changed(self, column, row, true);
                                 self.key_pressed(column, row);
                             }
                         }
