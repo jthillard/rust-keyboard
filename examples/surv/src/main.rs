@@ -41,13 +41,13 @@ fn main(kb: &mut Kb) {
     oled::init_oled(kb);
     loop {
         kb.task();
-        oled::oled_task(kb);
     }
 }
 
 struct UserKeyboard {
     rotary_state: i8,
     last_layer: u8,
+    last_error_count: u8,
 }
 
 #[progmem]
@@ -105,6 +105,10 @@ impl Keyboard for UserKeyboard {
         oled::draw_key(keyboard, column, row, pressed);
     }
 
+    fn oled_task(keyboard: &mut OmkKeyboard<Self>) {
+        oled::oled_task(keyboard);
+    }
+
     type MatrixRowType = u8;
 }
 
@@ -113,6 +117,7 @@ impl const Default for UserKeyboard {
         Self {
             rotary_state: 0,
             last_layer: u8::MAX,
+            last_error_count: u8::MAX,
         }
     }
 }

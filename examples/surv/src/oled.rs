@@ -33,6 +33,7 @@ pub fn init_oled(_kb: &Kb) {
 
     // Rotary encoders
     Kb::draw_text("R:".chars(), 0, 128 - UserKeyboard::CHAR_HEIGHT * 2);
+    rotary_oled_task(0);
 }
 
 pub fn oled_task(kb: &mut Kb) {
@@ -47,14 +48,25 @@ pub fn oled_task(kb: &mut Kb) {
     }
 
     // Communication errors
-    Kb::draw_u8(
-        unsafe { ERROR_COUNT },
-        UserKeyboard::CHAR_WIDTH * 2,
-        128 - UserKeyboard::CHAR_HEIGHT,
-    );
+    if user.last_error_count != unsafe { ERROR_COUNT } {
+        Kb::draw_u8(
+            unsafe { ERROR_COUNT },
+            UserKeyboard::CHAR_WIDTH * 2,
+            128 - UserKeyboard::CHAR_HEIGHT,
+        );
+        user.last_error_count = unsafe { ERROR_COUNT };
+    }
 }
 
 pub fn rotary_oled_task(state: i8) {
+    Kb::clear_char(
+        UserKeyboard::CHAR_WIDTH * 3,
+        128 - UserKeyboard::CHAR_HEIGHT * 2,
+    );
+    Kb::clear_char(
+        UserKeyboard::CHAR_WIDTH * 4,
+        128 - UserKeyboard::CHAR_HEIGHT * 2,
+    );
     Kb::draw_u8(
         state as u8,
         UserKeyboard::CHAR_WIDTH * 2,

@@ -49,7 +49,7 @@ use crate::{
     primitive::{Array2D, BinPackedArray, IndexByValue, progmem::ProgmemRef},
     rotary_encoder::RotaryEncoder,
     serial::shared_memory::{MasterSharedMemory, SlaveSharedMemory},
-    timer::timer_init,
+    timer::{timer_init, timer_read},
     usb::{events::hid_task, get_mouse_delta, set_mouse_delta},
 };
 use keyboard_macros::progmem;
@@ -70,6 +70,9 @@ pub mod rotary_encoder;
 pub mod serial;
 pub mod timer;
 pub mod usb;
+
+const FPS: usize = 30;
+const FPS_DELTA_MS: usize = 1000 / FPS;
 
 pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
     type const LAYER_COUNT: usize;
@@ -142,6 +145,8 @@ pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
 
     fn key_changed(_keyboard: &mut OmkKeyboard<Self>, _column: u8, _row: u8, _pressed: bool) {}
 
+    fn oled_task(_keyboard: &mut OmkKeyboard<Self>) {}
+
     /// A Holder for all suplementary data that you want accessible from the interrupts handlers.
     /// You need to implement Default on it for initialisation.
     type InterruptAccessibleMemory: const Default = ();
@@ -170,6 +175,8 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
     pub layer: u8,
     pub keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
     pub mouse_state: OmkMouse<User>,
+
+    last_oled_rendering: u16,
 
     next_press_handler_override: Option<(PressHandler<User>, u8)>,
     release_handler_overrides: LimitedStorage<10, (UnPressHandler<User>, u8)>,
@@ -226,6 +233,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
                 layer: 0,
                 keys_actual_layer: [0; _],
                 mouse_state: OmkMouse::default(),
+                last_oled_rendering: 0,
                 next_press_handler_override: None,
                 release_handler_overrides: LimitedStorage::new(),
             }),
@@ -293,7 +301,13 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
         changed |= self.matrix_task();
         self.mouse_task();
-        let _ = Self::render(changed);
+
+        let current_time = timer_read();
+        if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32 {
+            User::oled_task(self);
+            let _ = Self::render(changed);
+            self.last_oled_rendering = current_time as u16;
+        }
 
         self.usb_task();
     }
