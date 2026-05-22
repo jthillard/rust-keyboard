@@ -132,7 +132,7 @@ pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
 
     const MOUSE_BASE_SPEED: u8 = 1;
     const MOUSE_MAX_SPEED: u8 = 12;
-    const MOUSE_ACCELERATION: f32 = 1.;
+    const MOUSE_ACCELERATION: u16 = 10;
 
     const FONTPLATE: Array2D<
         { Self::FONT_WIDTH },
@@ -332,13 +332,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
             let (mut x, mut y) = get_mouse_delta();
             self.mouse_state.buttons_held_duration += 1;
 
-            let new_speed = f32::from(User::MOUSE_BASE_SPEED)
-                + libm::roundf(
-                    f32::from(self.mouse_state.buttons_held_duration) * User::MOUSE_ACCELERATION
-                        / 300.,
-                );
+            let new_speed = u16::from(User::MOUSE_BASE_SPEED)
+                + (self.mouse_state.buttons_held_duration * User::MOUSE_ACCELERATION / 3000);
 
-            if new_speed > f32::from(User::MOUSE_MAX_SPEED) {
+            if new_speed > u16::from(User::MOUSE_MAX_SPEED) {
                 self.mouse_state.current_speed = User::MOUSE_MAX_SPEED;
             } else {
                 self.mouse_state.current_speed = new_speed as u8;
