@@ -1,3 +1,5 @@
+cargo-features = ["panic-immediate-abort"]
+
 [workspace]
 resolver = "3"
 members = ["avr-base", "omk", "keyboard-macros", "eeprom-magic", "examples/louwen", "examples/surv"]
@@ -11,8 +13,8 @@ codegen-units = 1
 debug = true
 
 [profile.release]
-panic = "abort"
+panic = "immediate-abort"
 lto = "fat"
 opt-level = "z"
 codegen-units = 1
-debug = true
+debug = false
