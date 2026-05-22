@@ -13,6 +13,6 @@ debug = true
 [profile.release]
 panic = "abort"
 lto = "fat"
-opt-level = "s"
+opt-level = "z"
 codegen-units = 1
-# debug = true
+debug = true
