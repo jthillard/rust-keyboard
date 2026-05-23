@@ -37,13 +37,18 @@ pub fn init_oled(_kb: &Kb) {
 }
 
 pub fn oled_task(kb: &mut Kb) {
-    let user = &mut kb.user;
+    let new_layer = kb.layer();
+    let user = kb.user_mut();
 
     if is_master() {
         // Show current layer
-        if user.last_layer != kb.layer {
-            user.last_layer = kb.layer;
-            Kb::draw_text(if kb.layer == 0 { "BASE " } else { "NAVIG" }.chars(), 0, 36);
+        if user.last_layer != new_layer {
+            user.last_layer = new_layer;
+            Kb::draw_text(
+                if new_layer == 0 { "BASE " } else { "NAVIG" }.chars(),
+                0,
+                36,
+            );
         }
     }
 

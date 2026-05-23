@@ -166,15 +166,15 @@ pub type UnPressHandler<User> =
     fn(key: &dyn CustomKey<User>, row: u8, column: u8, layer: u8, keyboard: &mut OmkKeyboard<User>);
 
 pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
-    pub user: User,
+    user: User,
 
-    pub raw_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub previous_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
-    pub current_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    raw_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
+    previous_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    current_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
 
-    pub layer: u8,
-    pub keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
-    pub mouse_state: OmkMouse<User>,
+    layer: u8,
+    keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
+    mouse_state: OmkMouse<User>,
 
     last_oled_rendering: u16,
 
@@ -183,16 +183,16 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
 }
 
 pub struct OmkMouse<User> {
-    pub up: bool,
-    pub down: bool,
-    pub left: bool,
-    pub right: bool,
+    up: bool,
+    down: bool,
+    left: bool,
+    right: bool,
     buttons_held_duration: u16,
     current_speed: u8,
     _phantom: PhantomData<User>,
 }
 
-impl<User: Keyboard> const Default for OmkMouse<User> {
+const impl<User: Keyboard> Default for OmkMouse<User> {
     fn default() -> Self {
         Self {
             up: false,
@@ -207,15 +207,15 @@ impl<User: Keyboard> const Default for OmkMouse<User> {
 }
 
 pub struct OmkShared<User: Keyboard> {
-    pub master_memory: MasterSharedMemory<User>,
-    pub slave_memory: SlaveSharedMemory<User>,
-    pub rotary_encoder: RotaryEncoder<User>,
-    pub user: User::InterruptAccessibleMemory,
+    master_memory: MasterSharedMemory<User>,
+    slave_memory: SlaveSharedMemory<User>,
+    rotary_encoder: RotaryEncoder<User>,
+    _user: User::InterruptAccessibleMemory,
 }
 
 pub struct OmkMetaHolder<User: Keyboard> {
     pub keyboard: SyncUnsafeCell<OmkKeyboard<User>>,
-    pub shared: SyncUnsafeCell<OmkShared<User>>,
+    shared: SyncUnsafeCell<OmkShared<User>>,
 }
 
 unsafe impl<User: Keyboard> Sync for OmkShared<User> {}
@@ -241,7 +241,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
                 master_memory: MasterSharedMemory::new(),
                 slave_memory: SlaveSharedMemory::new(),
                 rotary_encoder: RotaryEncoder::new(),
-                user: User::InterruptAccessibleMemory::default(),
+                _user: User::InterruptAccessibleMemory::default(),
             }),
         }
     }
@@ -360,6 +360,15 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
+    pub const fn layer(&self) -> u8 {
+        self.layer
+    }
+    pub const fn user(&self) -> &User {
+        &self.user
+    }
+    pub const fn user_mut(&mut self) -> &mut User {
+        &mut self.user
+    }
     pub const fn get_layer_up(&mut self, count: u8) -> u8 {
         self.layer - count
     }
