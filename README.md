@@ -1,14 +1,29 @@
+<p align="center">
+  <a href="https://github.com/supersurviveur/rust-keyboard">
+    <img src="https://github.com/supersurviveur/rust-keyboard/blob/main/assets/rust-keyboard.svg" alt="Rust Keyboard Logo" width="150">
+  </a>
+</p>
+
+# Rust Keyboard
+
 An attempt for a rust, qmk-like, easy to configure, keyboard firmware.
 
-Building:
-- go to examples/rust-keyboard (or you favorite one)
-- install the depandancies/configure rust:
-  + If on Arch / derivative: `make build_env_setup`
-  + Else:
-    Install the equivalent of avr-gcc and avr-libc and use these commands to setup rust
-      ```
-      rustup toolchain install nightly
-      rustup override set nightly
-      rustup component add rust-src --toolchain nightly
-      ```
-- run `make build` and get the output in build/rust-keyboard.elf or run `cargo build --release` and get the output in ./target/atmega32u4-none/release/rust-keyboard.elf
+This was first built for the sofle v2 keyboard using the AtMega32u4 processor, but it could probably works on other keyboards with some modifications.
+
+# Compiling
+
+When targetting the sofle keyboard :
+
+Install the dependencies needed : `avr-gcc`, `avr-libc`, `avrdude` and the nightly rust toolchain.
+
+Examples can be build and flashed with `make USER={example name} left/right`
+
+# Features
+
+This code is used on working keyboards without any issues.
+
+- Oled screen
+- Layers
+- Easy to configure
+- Mouse key support
+- Tap dance
