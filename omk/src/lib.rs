@@ -54,10 +54,12 @@ use crate::{
     timer::timer_init,
     usb::{events::hid_task, get_mouse_delta, set_mouse_delta},
 };
-#[cfg(feature = "oled")]
-use keyboard_macros::progmem;
 pub use limited_storage::Oom;
 use lufa_rs::{USB_Init, USB_USBTask};
+
+pub use keyboard_macros::{
+    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, progmem,
+};
 
 pub mod atomic;
 #[cfg(feature = "oled")]

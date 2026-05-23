@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-keyboard-macros = { path = "../../keyboard-macros" }
 omk = { path = "../../omk", features = ["oled"] }
 avr-base = { path = "../../avr-base" }
 

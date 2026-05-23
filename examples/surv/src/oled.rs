@@ -1,4 +1,4 @@
-use keyboard_macros::{include_image, progmem};
+use omk::include_image;
 use omk::serial::ERROR_COUNT;
 use omk::{Keyboard, PrivateConfig, is_left, progmem};
 use omk::{graphics::OmkImage, is_master};
