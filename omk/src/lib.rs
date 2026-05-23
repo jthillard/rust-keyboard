@@ -41,6 +41,8 @@ use core::{
     panic::PanicInfo,
 };
 mod limited_storage;
+#[cfg(feature = "oled")]
+use crate::timer::timer_read;
 use crate::{
     init::disable_watchdog,
     interrupts::InterruptsHandler,
@@ -49,14 +51,16 @@ use crate::{
     primitive::{Array2D, BinPackedArray, IndexByValue, progmem::ProgmemRef},
     rotary_encoder::RotaryEncoder,
     serial::shared_memory::{MasterSharedMemory, SlaveSharedMemory},
-    timer::{timer_init, timer_read},
+    timer::timer_init,
     usb::{events::hid_task, get_mouse_delta, set_mouse_delta},
 };
+#[cfg(feature = "oled")]
 use keyboard_macros::progmem;
 pub use limited_storage::Oom;
 use lufa_rs::{USB_Init, USB_USBTask};
 
 pub mod atomic;
+#[cfg(feature = "oled")]
 pub mod graphics;
 pub mod i2c;
 pub mod init;
@@ -71,14 +75,15 @@ pub mod serial;
 pub mod timer;
 pub mod usb;
 
+#[cfg(feature = "oled")]
 const FPS: usize = 30;
+#[cfg(feature = "oled")]
 const FPS_DELTA_MS: usize = 1000 / FPS;
 
 pub trait Keyboard:
     Sized + const Default + 'static + PrivateConfig + InterruptsHandler<Self>
 {
     type const LAYER_COUNT: usize;
-    const HAVE_SCREEN: bool;
 
     type const MATRIX_ROWS: usize;
     type const MATRIX_COLUMNS: usize;
@@ -147,6 +152,7 @@ pub trait Keyboard:
 
     fn key_changed(_keyboard: &mut OmkKeyboard<Self>, _column: u8, _row: u8, _pressed: bool) {}
 
+    #[cfg(feature = "oled")]
     fn oled_task(_keyboard: &mut OmkKeyboard<Self>) {}
 
     /// A Holder for all suplementary data that you want accessible from the interrupts handlers.
@@ -178,6 +184,7 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
     keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
     mouse_state: OmkMouse<User>,
 
+    #[cfg(feature = "oled")]
     last_oled_rendering: u16,
 
     next_press_handler_override: Option<(PressHandler<User>, u8)>,
@@ -235,6 +242,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
                 layer: 0,
                 keys_actual_layer: [0; _],
                 mouse_state: OmkMouse::default(),
+                #[cfg(feature = "oled")]
                 last_oled_rendering: 0,
                 next_press_handler_override: None,
                 release_handler_overrides: LimitedStorage::new(),
@@ -254,10 +262,13 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub fn panic_handler(_info: &PanicInfo) -> ! {
         User::RED_LED_PIN.gpio_set_pin_output();
         User::RED_LED_PIN.gpio_write_pin_low();
-        let _ = Self::oled_on();
-        Self::clear();
-        Self::draw_text("/!\\ PANIC".chars(), 0, 0);
-        let _ = Self::render(true);
+        #[cfg(feature = "oled")]
+        {
+            let _ = Self::oled_on();
+            Self::clear();
+            Self::draw_text("/!\\ PANIC".chars(), 0, 0);
+            let _ = Self::render(true);
+        }
         loop {
             delay_us::<100_000>();
             User::RED_LED_PIN.gpio_write_pin_high();
@@ -272,6 +283,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         User::RED_LED_PIN.gpio_write_pin_high();
         disable_watchdog();
         timer_init();
+        #[cfg(feature = "oled")]
         let _ = Self::init_graphics();
         Self::serial_init();
         RotaryEncoder::<User>::init();
@@ -289,6 +301,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         // Enable interrupts
         unsafe { asm!("sei") };
     }
+    #[cfg_attr(not(feature = "oled"), allow(unused_assignments))]
     pub fn task(&mut self) {
         let rotary = RotaryEncoder::<User>::task(self);
         let mut changed = rotary.0 != 0 || rotary.1 != 0;
@@ -298,11 +311,15 @@ impl<User: Keyboard> OmkKeyboard<User> {
         changed |= self.matrix_task();
         self.mouse_task();
 
-        let current_time = timer_read();
-        if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32 {
-            User::oled_task(self);
-            let _ = Self::render(changed);
-            self.last_oled_rendering = current_time as u16;
+        #[cfg(feature = "oled")]
+        {
+            let current_time = timer_read();
+            if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32
+            {
+                User::oled_task(self);
+                let _ = Self::render(changed);
+                self.last_oled_rendering = current_time as u16;
+            }
         }
 
         self.usb_task();

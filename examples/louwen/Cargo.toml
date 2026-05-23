@@ -5,8 +5,5 @@ edition = "2024"
 
 [dependencies]
 keyboard-macros = { path = "../../keyboard-macros" }
-omk = { path = "../../omk" }
+omk = { path = "../../omk", features = ["oled"] }
 avr-base = { path = "../../avr-base" }
-lufa-rs = "0.1.0"
-compiler_builtins = "0.1.160"
-avr_delay = { git = "https://github.com/avr-rust/delay", branch = "cycacc" }

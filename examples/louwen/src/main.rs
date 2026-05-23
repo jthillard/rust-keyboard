@@ -37,7 +37,6 @@ static USER_FONTPLATE: [u8; const { UserKeyboard::FONT_DIM.2 }] =
     include_font_plate!("examples/images/fontplate.png");
 
 impl Keyboard for UserKeyboard {
-    const HAVE_SCREEN: bool = true;
     type const LAYER_COUNT: usize = 2;
     type const MATRIX_ROWS: usize = 10;
     type const MATRIX_COLUMNS: usize = 6;
@@ -84,7 +83,7 @@ impl Keyboard for UserKeyboard {
     type MatrixRowType = u8;
 }
 
-impl const Default for UserKeyboard {
+const impl Default for UserKeyboard {
     fn default() -> Self {
         Self {}
     }

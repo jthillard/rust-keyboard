@@ -9,4 +9,5 @@ lufa-rs = "0.1.0"
 avr-base = { path = "../avr-base" }
 avr_delay = { git = "https://github.com/avr-rust/delay", branch = "cycacc" }
 
-[build-dependencies]
+[features]
+oled = []
