@@ -74,7 +74,9 @@ pub mod usb;
 const FPS: usize = 30;
 const FPS_DELTA_MS: usize = 1000 / FPS;
 
-pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
+pub trait Keyboard:
+    Sized + const Default + 'static + PrivateConfig + InterruptsHandler<Self>
+{
     type const LAYER_COUNT: usize;
     const HAVE_SCREEN: bool;
 
@@ -263,10 +265,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
             User::RED_LED_PIN.gpio_write_pin_low();
         }
     }
-    pub fn init(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn init(&mut self) {
         avr_base::pins::B0.gpio_set_pin_output();
         avr_base::pins::B0.gpio_write_pin_high();
         User::RED_LED_PIN.gpio_set_pin_output();
@@ -290,10 +289,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         // Enable interrupts
         unsafe { asm!("sei") };
     }
-    pub fn task(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn task(&mut self) {
         let rotary = RotaryEncoder::<User>::task(self);
         let mut changed = rotary.0 != 0 || rotary.1 != 0;
         if changed {
@@ -312,10 +308,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
         self.usb_task();
     }
 
-    pub fn usb_task(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn usb_task(&mut self) {
         if is_master() {
             hid_task();
             unsafe {
@@ -445,26 +438,17 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
-    pub fn send_key_press(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key_press(&mut self, key: &dyn CustomKey<User>) {
         key.on_pressed(self);
         self.usb_task();
         delay_ms::<10>();
     }
-    pub fn send_key_release(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key_release(&mut self, key: &dyn CustomKey<User>) {
         key.on_released(self);
         self.usb_task();
         delay_ms::<10>();
     }
-    pub fn send_key(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key(&mut self, key: &dyn CustomKey<User>) {
         self.send_key_press(key);
         self.send_key_release(key);
     }
