@@ -10,4 +10,3 @@ avr-base = { path = "../avr-base" }
 avr_delay = { git = "https://github.com/avr-rust/delay", branch = "cycacc" }
 
 [build-dependencies]
-eeprom-magic = { path = "../eeprom-magic"}

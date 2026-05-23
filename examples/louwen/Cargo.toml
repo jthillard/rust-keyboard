@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-eeprom-magic = { path = "../../eeprom-magic"}
 keyboard-macros = { path = "../../keyboard-macros" }
 omk = { path = "../../omk" }
 avr-base = { path = "../../avr-base" }
