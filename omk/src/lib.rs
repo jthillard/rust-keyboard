@@ -46,7 +46,8 @@ use crate::timer::timer_read;
 use crate::{
     init::disable_watchdog,
     interrupts::InterruptsHandler,
-    keymap::{CustomKey, Keymap},
+    keymap::{CustomKey, Key, Keymap},
+    keys::{KC_0, KC_1, KC_A, L_SHFT},
     limited_storage::LimitedStorage,
     primitive::{Array2D, BinPackedArray, IndexByValue, progmem::ProgmemRef},
     rotary_encoder::RotaryEncoder,
@@ -460,16 +461,40 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub fn send_key_press(&mut self, key: &dyn CustomKey<User>) {
         key.on_pressed(self);
         self.usb_task();
-        delay_ms::<10>();
+        delay_ms::<5>();
     }
     pub fn send_key_release(&mut self, key: &dyn CustomKey<User>) {
         key.on_released(self);
         self.usb_task();
-        delay_ms::<10>();
+        delay_ms::<5>();
     }
     pub fn send_key(&mut self, key: &dyn CustomKey<User>) {
         self.send_key_press(key);
         self.send_key_release(key);
+    }
+    pub fn send_text(&mut self, txt: &str) {
+        let mut uppercase = false;
+        for c in txt.chars() {
+            if c.is_uppercase() && !uppercase {
+                self.send_key_press(L_SHFT);
+                uppercase = true;
+            } else if c.is_lowercase() && uppercase {
+                self.send_key_release(L_SHFT);
+                uppercase = false;
+            }
+            if let Some(key) = match c.to_ascii_lowercase() {
+                'a'..='z' => Some(Key(KC_A.0 + c as u8 - b'a')),
+                '1'..='9' => Some(Key(KC_1.0 + c as u8 - b'1')),
+                '0' => Some(Key(KC_0.0)),
+                _ => None,
+            } {
+                self.send_key(&key);
+            }
+        }
+
+        if uppercase {
+            self.send_key_release(L_SHFT);
+        }
     }
 }
 
