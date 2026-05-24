@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://github.com/supersurviveur/rust-keyboard">
-    <img src="https://github.com/supersurviveur/rust-keyboard/blob/main/assets/rust-keyboard.svg" alt="Rust Keyboard Logo" width="150">
+    <img src="https://github.com/supersurviveur/rust-keyboard/blob/main/assets/rust-keyboard-filled.svg" alt="Rust Keyboard Logo" width="150">
   </a>
 </p>
 
