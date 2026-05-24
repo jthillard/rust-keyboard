@@ -314,6 +314,10 @@ pub const XF_BRIGHTNESS_UP: &ConsumerKey = &ConsumerKey(0x006F);
 pub const XF_BRIGHTNESS_DOWN: &ConsumerKey = &ConsumerKey(0x0070);
 #[key_alias(PLAYPS)]
 pub const XF_PLAYPAUSE: &ConsumerKey = &ConsumerKey(0x00CD);
+#[key_alias(NEXT_T)]
+pub const XF_NEXT_TRACK: &ConsumerKey = &ConsumerKey(0x00B5);
+#[key_alias(PREV_T)]
+pub const XF_PREV_TRACK: &ConsumerKey = &ConsumerKey(0x00B6);
 
 // *********************************
 // Special keys
