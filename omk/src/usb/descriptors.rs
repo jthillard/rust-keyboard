@@ -12,8 +12,8 @@ use lufa_rs::{
     PackedConcreteType, USB_CONFIG_ATTR_REMOTEWAKEUP, USB_CONFIG_ATTR_RESERVED,
     UsbDescriptorClassSubclassProtocol, UsbDescriptorConfigurationHeader, UsbDescriptorDevice,
     UsbDescriptorEndpoint, UsbDescriptorHeader, UsbDescriptorInterface, UsbDescriptorString,
-    UsbDescriptorTypes, UsbHidDescriptorHid, hid_descriptor_keyboard, hid_descriptor_mouse,
-    usb_string_descriptor, usb_string_descriptor_array, version_bcd,
+    UsbDescriptorTypes, UsbHidDescriptorHid, hid_descriptor_consumer, hid_descriptor_keyboard,
+    hid_descriptor_mouse, usb_string_descriptor, usb_string_descriptor_array, version_bcd,
 };
 
 use crate::usb::MAX_KEYS;
@@ -38,6 +38,11 @@ pub struct UsbDescriptorConfiguration {
     pub hid_mouse_interface: UsbDescriptorInterface,
     pub hid_mouse_hid: UsbHidDescriptorHid,
     pub hid_mouse_report_in_endpoint: UsbDescriptorEndpoint,
+
+    /// Consumer HID Interface
+    pub hid_consumer_interface: UsbDescriptorInterface,
+    pub hid_consumer_hid: UsbHidDescriptorHid,
+    pub hid_consumer_report_in_endpoint: UsbDescriptorEndpoint,
 }
 
 /// Enum for the device interface descriptor IDs within the device. Each interface descriptor
@@ -49,6 +54,8 @@ pub(crate) enum InterfaceDescriptors {
     Keyboard = 0,
     /// Mouse interface descriptor ID
     Mouse = 1,
+    /// Consumer interface descriptor ID
+    Consumer = 2,
 }
 
 /// Enum for the device string descriptor IDs within the device. Each string descriptor should
@@ -81,8 +88,18 @@ pub struct UsbMouseReportData {
     pub h: i8,
 }
 
+#[repr(C, packed)]
+#[derive_const(Default)]
+#[derive(Copy, Clone, Debug)]
+pub struct UsbConsumerReportData {
+    pub usage: u16,
+}
+
 /// Endpoint address of the Keyboard HID reporting IN endpoint.
 pub const KEYBOARD_IN_ENDPOINT_ADDR: u8 = (ENDPOINT_DIR_IN | 1) as u8;
+
+/// Endpoint address of the Consumer HID reporting IN endpoint.
+pub const CONSUMER_IN_ENDPOINT_ADDR: u8 = (ENDPOINT_DIR_IN | 2) as u8;
 
 /// Endpoint address of the Mouse HID reporting IN endpoint.
 pub const MOUSE_IN_ENDPOINT_ADDR: u8 = (ENDPOINT_DIR_IN | 3) as u8;
@@ -119,7 +136,7 @@ static CONFIGURATION_DESCRIPTOR: UsbDescriptorConfiguration = UsbDescriptorConfi
             size: size_of::<UsbDescriptorConfigurationHeader>() as u8,
         },
         total_configuration_size: size_of::<UsbDescriptorConfiguration>() as u16,
-        total_interfaces: 2,
+        total_interfaces: 3,
         configuration_number: 1,
         configuration_str_index: NO_DESCRIPTOR as u8,
         config_attributes: (USB_CONFIG_ATTR_RESERVED | USB_CONFIG_ATTR_REMOTEWAKEUP) as u8,
@@ -202,6 +219,49 @@ static CONFIGURATION_DESCRIPTOR: UsbDescriptorConfiguration = UsbDescriptorConfi
         endpoint_size: HID_ENDPOINT_SIZE as u16,
         polling_interval_ms: 0x05,
     },
+
+    hid_consumer_interface: UsbDescriptorInterface {
+        header: UsbDescriptorHeader {
+            size: size_of::<UsbDescriptorInterface>() as u8,
+            r#type: UsbDescriptorTypes::Interface as u8,
+        },
+
+        interface_number: InterfaceDescriptors::Consumer as u8,
+        alternate_setting: 0x00,
+
+        total_endpoints: 1,
+
+        class: HidDescriptorClassSubclassProtocol::HidCscpHidClass as u8,
+        sub_class: HidDescriptorClassSubclassProtocol::HidCscpNonBootSubclass as u8,
+        protocol: HidDescriptorClassSubclassProtocol::HidCscpNonBootProtocol as u8,
+
+        interface_str_index: NO_DESCRIPTOR as u8,
+    },
+
+    hid_consumer_hid: UsbHidDescriptorHid {
+        header: UsbDescriptorHeader {
+            size: size_of::<UsbHidDescriptorHid>() as u8,
+            r#type: HidDescriptorTypes::HidHid as u8,
+        },
+
+        hid_spec: version_bcd(1, 1, 1),
+        country_code: 0x00,
+        total_report_descriptors: 1,
+        hid_report_type: HidDescriptorTypes::HidReport as u8,
+        hid_report_length: CONSUMER_DESCRIPTOR.len() as u16,
+    },
+
+    hid_consumer_report_in_endpoint: UsbDescriptorEndpoint {
+        header: UsbDescriptorHeader {
+            size: size_of::<UsbDescriptorEndpoint>() as u8,
+            r#type: UsbDescriptorTypes::Endpoint as u8,
+        },
+
+        endpoint_address: CONSUMER_IN_ENDPOINT_ADDR,
+        attributes: (EP_TYPE_INTERRUPT | ENDPOINT_ATTR_NO_SYNC | ENDPOINT_USAGE_DATA) as u8,
+        endpoint_size: HID_ENDPOINT_SIZE as u16,
+        polling_interval_ms: 0x05,
+    },
 };
 
 const KEYBOARD_HID: ProgmemPtr<UsbHidDescriptorHid> = unsafe {
@@ -213,6 +273,12 @@ const KEYBOARD_HID: ProgmemPtr<UsbHidDescriptorHid> = unsafe {
 const MOUSE_HID: ProgmemPtr<UsbHidDescriptorHid> = unsafe {
     ProgmemPtr::new(
         const { &raw const (*CONFIGURATION_DESCRIPTOR.as_ptr().address()).hid_mouse_hid },
+    )
+};
+
+const CONSUMER_HID: ProgmemPtr<UsbHidDescriptorHid> = unsafe {
+    ProgmemPtr::new(
+        const { &raw const (*CONFIGURATION_DESCRIPTOR.as_ptr().address()).hid_consumer_hid },
     )
 };
 
@@ -267,6 +333,10 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
                 address = MOUSE_HID.cast();
                 size = MOUSE_HID.len();
             }
+            c if c == InterfaceDescriptors::Consumer as u8 => {
+                address = CONSUMER_HID.cast();
+                size = CONSUMER_HID.len();
+            }
             _ => panic!(),
         },
         c if c == HidDescriptorTypes::HidReport as u8 => match interface_number {
@@ -277,6 +347,10 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
             c if c == InterfaceDescriptors::Mouse as u8 => {
                 address = MOUSE_DESCRIPTOR.as_ptr().cast();
                 size = MOUSE_DESCRIPTOR.len();
+            }
+            c if c == InterfaceDescriptors::Consumer as u8 => {
+                address = CONSUMER_DESCRIPTOR.as_ptr().cast();
+                size = CONSUMER_DESCRIPTOR.len();
             }
             _ => panic!(),
         },
@@ -318,3 +392,7 @@ pub static KEYBOARD_DESCRIPTOR: [u8; 64] = hid_descriptor_keyboard!(MAX_KEYS);
 /// HID report descriptor for the mouse.
 #[progmem]
 pub static MOUSE_DESCRIPTOR: [u8; 118] = hid_descriptor_mouse!();
+
+/// HID report descriptor for the consumer app.
+#[progmem]
+pub static CONSUMER_DESCRIPTOR: [u8; 23] = hid_descriptor_consumer!();

@@ -3,7 +3,10 @@
 
 use crate::{
     Keyboard, OmkKeyboard, PrivateConfig,
-    usb::events::{add_code, remove_code},
+    usb::{
+        add_consumer_code, clear_consumer_code,
+        events::{add_code, remove_code},
+    },
 };
 
 /// A trait for defining custom key behaviors.
@@ -47,6 +50,21 @@ impl<User: Keyboard> CustomKey<User> for Key {
     /// Removes the keycode from the USB report when the key is released.
     fn on_released(&self, _keyboard: &mut OmkKeyboard<User>) {
         remove_code(self.0);
+    }
+}
+
+/// Represents a consumer key with a predefined keycode.
+pub struct ConsumerKey(pub u16);
+
+impl<User: Keyboard> CustomKey<User> for ConsumerKey {
+    /// Adds the keycode to the USB report when the key is pressed.
+    fn on_pressed(&self, _keyboard: &mut OmkKeyboard<User>) {
+        add_consumer_code(self.0);
+    }
+
+    /// Removes the keycode from the USB report when the key is released.
+    fn on_released(&self, _keyboard: &mut OmkKeyboard<User>) {
+        clear_consumer_code();
     }
 }
 
