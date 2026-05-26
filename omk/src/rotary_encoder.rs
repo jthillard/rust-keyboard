@@ -20,8 +20,8 @@ impl<User: Keyboard> Copy for RotaryEncoder<User> {}
 #[derive(Clone, Copy)]
 pub(crate) struct RotaryState {
     state: u8,
-    pulses: Wrapping<i8>,
-    prev_other_pulses: Wrapping<i8>,
+    pulses: Wrapping<u8>,
+    prev_other_pulses: u8,
 }
 
 impl<User: Keyboard> Default for RotaryEncoder<User> {
@@ -46,14 +46,15 @@ pub(crate) unsafe fn fast_encoder_task<User: Keyboard + InterruptsHandler<User>>
     unsafe {
         (*encoder).encoder.state = (*encoder).encoder.state << 2 | new_state;
         let add = LUT[(*encoder).encoder.state as usize % 16];
-        (*encoder).encoder.pulses += add;
-        if is_master() {
-            (*<User as InterruptsHandler<User>>::SHARED_MEMORY_MASTER)
-                .master_rotary_encoder_pulses += add;
+        (*encoder).encoder.pulses += add as u8;
+        let other = if is_master() {
+            &mut (*<User as InterruptsHandler<User>>::SHARED_MEMORY_MASTER)
+                .master_rotary_encoder_pulses
         } else {
-            (*<User as InterruptsHandler<User>>::SHARED_MEMORY_SLAVE)
-                .slave_rotary_encoder_pulses += add;
-        }
+            &mut (*<User as InterruptsHandler<User>>::SHARED_MEMORY_SLAVE)
+                .slave_rotary_encoder_pulses
+        };
+        *other = other.wrapping_add_signed(add);
     }
 }
 
@@ -65,7 +66,7 @@ impl<User: Keyboard> RotaryEncoder<User> {
             encoder: RotaryState {
                 state: 0,
                 pulses: Wrapping(0),
-                prev_other_pulses: Wrapping(0),
+                prev_other_pulses: 0,
             },
             _phantom: PhantomData,
         }
@@ -86,27 +87,16 @@ impl<User: Keyboard> RotaryEncoder<User> {
                 let encoder = &mut shared.rotary_encoder.encoder;
                 let this = encoder.pulses.0 / User::ROTARY_ENCODER_RESOLUTION;
                 encoder.pulses %= User::ROTARY_ENCODER_RESOLUTION;
-                if is_master() {
-                    let other_new = shared.slave_memory.slave_rotary_encoder_pulses;
-                    let other =
-                        (other_new - encoder.prev_other_pulses).0 / User::ROTARY_ENCODER_RESOLUTION;
-                    encoder.prev_other_pulses = other_new
-                        - Wrapping(
-                            (other_new - encoder.prev_other_pulses).0
-                                % User::ROTARY_ENCODER_RESOLUTION,
-                        );
-                    (this, other)
+                let other_new = if is_master() {
+                    shared.slave_memory.slave_rotary_encoder_pulses
                 } else {
-                    let other_new = shared.master_memory.master_rotary_encoder_pulses;
-                    let other =
-                        (other_new - encoder.prev_other_pulses).0 / User::ROTARY_ENCODER_RESOLUTION;
-                    encoder.prev_other_pulses = other_new
-                        - Wrapping(
-                            (other_new - encoder.prev_other_pulses).0
-                                % User::ROTARY_ENCODER_RESOLUTION,
-                        );
-                    (other, this)
-                }
+                    shared.master_memory.master_rotary_encoder_pulses
+                };
+                let other_pulses =
+                    (other_new - encoder.prev_other_pulses) / User::ROTARY_ENCODER_RESOLUTION;
+                encoder.prev_other_pulses += other_pulses * User::ROTARY_ENCODER_RESOLUTION;
+
+                (other_pulses as i8, this as i8)
             })
         }
     }

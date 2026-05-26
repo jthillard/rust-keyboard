@@ -1,5 +1,4 @@
 //! This module defines shared memory structures for master and slave devices in the serial communication system.
-use core::num::Wrapping;
 
 use crate::Keyboard;
 
@@ -8,7 +7,7 @@ use crate::Keyboard;
 #[repr(C, packed)]
 pub struct MasterSharedMemory<User: Keyboard> {
     pub(crate) master_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub(crate) master_rotary_encoder_pulses: Wrapping<i8>,
+    pub(crate) master_rotary_encoder_pulses: u8,
 }
 
 impl<User: Keyboard> MasterSharedMemory<User> {
@@ -17,7 +16,7 @@ impl<User: Keyboard> MasterSharedMemory<User> {
     pub const fn new() -> Self {
         Self {
             master_matrix: [0.into(); _],
-            master_rotary_encoder_pulses: Wrapping(0),
+            master_rotary_encoder_pulses: 0,
         }
     }
 }
@@ -33,7 +32,7 @@ impl<User: Keyboard> Default for MasterSharedMemory<User> {
 #[repr(C, packed)]
 pub struct SlaveSharedMemory<User: Keyboard> {
     pub(crate) slave_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub(crate) slave_rotary_encoder_pulses: Wrapping<i8>,
+    pub(crate) slave_rotary_encoder_pulses: u8,
 }
 
 impl<User: Keyboard> SlaveSharedMemory<User> {
@@ -42,7 +41,7 @@ impl<User: Keyboard> SlaveSharedMemory<User> {
     pub const fn new() -> Self {
         Self {
             slave_matrix: [0.into(); _],
-            slave_rotary_encoder_pulses: Wrapping(0),
+            slave_rotary_encoder_pulses: 0,
         }
     }
 }
