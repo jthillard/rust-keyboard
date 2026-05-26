@@ -1,18 +1,8 @@
-extern crate proc_macro;
-
 use proc_macro::TokenStream;
 use quote::{format_ident, quote};
 use syn::{ItemStatic, Visibility, parse_macro_input};
 
-/// Attribute placed on a `static mut` initializer.
-///
-/// Input (example):
-/// ```rust,ignore
-/// #[eeprom]
-/// static mut FOO: u32 = 0xDEADBEEF;
-/// ```
-#[proc_macro_attribute]
-pub fn eeprom(_attr: TokenStream, item: TokenStream) -> TokenStream {
+pub fn eeprom_impl(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as ItemStatic);
 
     // Validate the pattern: `static mut NAME: Type = expr;`

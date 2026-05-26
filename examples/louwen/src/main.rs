@@ -11,13 +11,12 @@
 #![no_main]
 
 use avr_base::pins::{B1, B2, B3, B4, B5, B6, C6, D2, D5, D7, E6, F4, F5, F6, F7, Pin};
-use keyboard_macros::progmem;
-use keyboard_macros::{entry, image_dimension, include_font_plate};
 use omk::keymap::{CustomKey, Key, Keymap};
 use omk::keys::{VOLUME_DOWN, VOLUME_UP};
 use omk::progmem::ProgmemRef;
 use omk::usb::hid_task;
 use omk::{Keyboard, OmkKeyboard, progmem};
+use omk::{entry, image_dimension, include_font_plate};
 
 type Kb = OmkKeyboard<UserKeyboard>;
 
@@ -37,7 +36,6 @@ static USER_FONTPLATE: [u8; const { UserKeyboard::FONT_DIM.2 }] =
     include_font_plate!("examples/images/fontplate.png");
 
 impl Keyboard for UserKeyboard {
-    const HAVE_SCREEN: bool = true;
     type const LAYER_COUNT: usize = 2;
     type const MATRIX_ROWS: usize = 10;
     type const MATRIX_COLUMNS: usize = 6;
@@ -84,7 +82,7 @@ impl Keyboard for UserKeyboard {
     type MatrixRowType = u8;
 }
 
-impl const Default for UserKeyboard {
+const impl Default for UserKeyboard {
     fn default() -> Self {
         Self {}
     }

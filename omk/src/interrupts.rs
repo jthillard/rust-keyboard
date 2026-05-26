@@ -5,9 +5,7 @@ use crate::{
     timer::timer_increment,
 };
 
-pub trait InterruptsHandler<User: crate::Keyboard + InterruptsHandler<User>>:
-    crate::Keyboard
-{
+pub trait InterruptsHandler<User: crate::Keyboard> {
     const KEYBOARD: &OmkMetaHolder<User>;
     const SHARED_MEMORY_SLAVE: *mut SlaveSharedMemory<User> =
         unsafe { &raw mut (*Self::KEYBOARD.shared.get()).slave_memory };

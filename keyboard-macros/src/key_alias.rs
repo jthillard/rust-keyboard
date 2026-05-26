@@ -7,8 +7,8 @@ use proc_macro::TokenStream;
 use proc_macro2::Span;
 use quote::{format_ident, quote};
 use syn::{
-    Ident, ItemConst, ItemStruct, Token, parse::Parse, parse_macro_input, punctuated::Punctuated,
-    spanned::Spanned,
+    Ident, ItemConst, ItemStruct, Token, Type, parse::Parse, parse_macro_input,
+    punctuated::Punctuated, spanned::Spanned,
 };
 
 struct Aliases(Vec<Ident>);
@@ -32,6 +32,20 @@ pub fn key_alias_impl(args: TokenStream, item: TokenStream) -> TokenStream {
         let base_ident = format_ident!("_BASE_{}", const_item.ident.clone());
         let old_base_ident = const_item.ident.clone();
 
+        let ty_ref = &const_item.ty.clone();
+
+        let ty = match &**ty_ref {
+            Type::Reference(ty) => &ty.elem,
+            _ => {
+                return syn::Error::new(
+                    const_item.expr.span(),
+                    "key_alias macro must be used on a constant containing a ref type `&Ty`",
+                )
+                .into_compile_error()
+                .into();
+            }
+        };
+
         let base_value = match &*const_item.expr {
             syn::Expr::Reference(expr_ref) => expr_ref.expr.clone(),
             _ => return syn::Error::new(
@@ -47,13 +61,13 @@ pub fn key_alias_impl(args: TokenStream, item: TokenStream) -> TokenStream {
             let doc = format!("Alias for [{}]", old_base_ident);
             res.extend(quote! {
                 #[doc = #doc]
-                pub const #alias: &Key = &#base_ident;
+                pub const #alias: #ty_ref = &#base_ident;
             });
         }
 
         quote! {
-            const #base_ident: Key = #base_value;
-            pub const #old_base_ident: &Key = &#base_ident;
+            const #base_ident: #ty = #base_value;
+            pub const #old_base_ident: #ty_ref = &#base_ident;
             #res
         }
     } else if let Ok(struct_item) = syn::parse::<ItemStruct>(item) {

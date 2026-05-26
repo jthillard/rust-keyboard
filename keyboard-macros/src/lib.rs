@@ -16,6 +16,7 @@
 //! - **`#[entry]`**: Marks the entry point of the firmware.
 //! - **`#[key_alias]`**: Creates aliases for constants or structs.
 
+mod eeprom;
 mod entry;
 mod image;
 mod key_alias;
@@ -43,7 +44,7 @@ pub fn image_dimension(input: TokenStream) -> TokenStream {
     let (width, height, _, byte_count, _) = image::parse_image(input).unwrap();
 
     let output = quote! {
-        (#width,#height,#byte_count)
+        (#width, #height, #byte_count)
     };
 
     output.into()
@@ -74,4 +75,16 @@ pub fn entry(args: TokenStream, item: TokenStream) -> TokenStream {
 #[proc_macro_attribute]
 pub fn key_alias(args: TokenStream, item: TokenStream) -> TokenStream {
     key_alias::key_alias_impl(args, item)
+}
+
+/// Attribute placed on a `static mut` initializer.
+///
+/// Input (example):
+/// ```rust,ignore
+/// #[eeprom]
+/// static mut FOO: u32 = 0xDEADBEEF;
+/// ```
+#[proc_macro_attribute]
+pub fn eeprom(attr: TokenStream, item: TokenStream) -> TokenStream {
+    eeprom::eeprom_impl(attr, item)
 }

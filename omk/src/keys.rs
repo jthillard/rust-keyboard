@@ -7,7 +7,7 @@ use keyboard_macros::key_alias;
 
 use crate::{
     Keyboard, OmkKeyboard, is_master,
-    keymap::{CustomKey, Key},
+    keymap::{ConsumerKey, CustomKey, Key},
     serial::wait_for_next_serial_interrupt,
     usb::{
         mouse_click_press, mouse_click_release, mouse_left_click_press, mouse_left_click_release,
@@ -280,17 +280,15 @@ pub const RIGHT_SHIFT: &Key = &Key(229);
 pub const RIGHT_ALT: &Key = &Key(230);
 #[key_alias(R_GUI)]
 pub const RIGHT_GUI: &Key = &Key(231);
-#[key_alias(M_PLAY)]
 pub const MEDIA_PLAY: &Key = &Key(232);
 pub const MEDIA_STOP: &Key = &Key(233);
 pub const MEDIA_PREVIOUS_TRACK: &Key = &Key(234);
 pub const MEDIA_NEXT_TRACK: &Key = &Key(235);
 pub const MEDIA_EJECT: &Key = &Key(236);
-#[key_alias(VOL_UP)]
+// #[key_alias(VOL_UP)]
 pub const MEDIA_VOLUME_UP: &Key = &Key(237);
-#[key_alias(VOL_DO)]
+// #[key_alias(VOL_DO)]
 pub const MEDIA_VOLUME_DOWN: &Key = &Key(238);
-#[key_alias(MUTE)]
 pub const MEDIA_MUTE: &Key = &Key(239);
 pub const MEDIA_WWW: &Key = &Key(240);
 pub const MEDIA_BACKWARD: &Key = &Key(241);
@@ -301,6 +299,25 @@ pub const MEDIA_SLEEP: &Key = &Key(248);
 pub const MEDIA_LOCK: &Key = &Key(249);
 pub const MEDIA_RELOAD: &Key = &Key(250);
 pub const MEDIA_CALCULATOR: &Key = &Key(251);
+
+// Consumer keys
+
+#[key_alias(MUTE)]
+pub const XF_VOLUME_MUTE: &ConsumerKey = &ConsumerKey(0x00E2);
+#[key_alias(VOL_UP)]
+pub const XF_VOLUME_UP: &ConsumerKey = &ConsumerKey(0x00E9);
+#[key_alias(VOL_DO)]
+pub const XF_VOLUME_DOWN: &ConsumerKey = &ConsumerKey(0x00EA);
+#[key_alias(BRI_UP)]
+pub const XF_BRIGHTNESS_UP: &ConsumerKey = &ConsumerKey(0x006F);
+#[key_alias(BRI_DO)]
+pub const XF_BRIGHTNESS_DOWN: &ConsumerKey = &ConsumerKey(0x0070);
+#[key_alias(PLAYPS)]
+pub const XF_PLAYPAUSE: &ConsumerKey = &ConsumerKey(0x00CD);
+#[key_alias(NEXT_T)]
+pub const XF_NEXT_TRACK: &ConsumerKey = &ConsumerKey(0x00B5);
+#[key_alias(PREV_T)]
+pub const XF_PREV_TRACK: &ConsumerKey = &ConsumerKey(0x00B6);
 
 // *********************************
 // Special keys

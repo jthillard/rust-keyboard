@@ -13,12 +13,13 @@
 #![no_main]
 
 use avr_base::pins::{B1, B2, B3, B4, B5, B6, C6, D2, D5, D7, E6, F4, F5, F6, F7, Pin};
-use keyboard_macros::progmem;
-use keyboard_macros::{entry, image_dimension, include_font_plate};
-use omk::keymap::Keymap;
-use omk::progmem::ProgmemRef;
-use omk::usb::{set_horizontal_wheel_delta, set_vertical_wheel_delta};
-use omk::{Keyboard, OmkKeyboard, is_left, is_master, progmem};
+use omk::{
+    Keyboard, OmkKeyboard, entry, image_dimension, include_font_plate, is_left, is_master,
+    keymap::Keymap,
+    progmem,
+    progmem::ProgmemRef,
+    usb::{set_horizontal_wheel_delta, set_vertical_wheel_delta},
+};
 
 mod oled;
 
@@ -55,8 +56,6 @@ static USER_FONTPLATE: [u8; const { UserKeyboard::FONT_DIM.2 }] =
     include_font_plate!("examples/images/fontplate.png");
 
 impl Keyboard for UserKeyboard {
-    // Change that if you have no screen
-    const HAVE_SCREEN: bool = true;
     type const LAYER_COUNT: usize = 2;
     type const MATRIX_ROWS: usize = 10;
     type const MATRIX_COLUMNS: usize = 6;
@@ -81,14 +80,14 @@ impl Keyboard for UserKeyboard {
 
     fn rotary_encoder_handler(keyboard: &mut OmkKeyboard<Self>, rotary: (i8, i8)) {
         if is_left() {
-            keyboard.user.rotary_state += rotary.0;
+            keyboard.user_mut().rotary_state += rotary.0;
         } else {
-            keyboard.user.rotary_state += rotary.1;
+            keyboard.user_mut().rotary_state += rotary.1;
         }
 
         if is_master() {
             // scroll faster in navigation layer
-            let multiplier = if keyboard.layer == 1 { 2 } else { 1 };
+            let multiplier = if keyboard.layer() == 1 { 2 } else { 1 };
 
             if rotary.1 != 0 {
                 set_vertical_wheel_delta(-rotary.1 * multiplier);
@@ -98,7 +97,7 @@ impl Keyboard for UserKeyboard {
             }
         }
 
-        oled::rotary_oled_task(keyboard.user.rotary_state);
+        oled::rotary_oled_task(keyboard.user().rotary_state);
     }
 
     fn key_changed(keyboard: &mut Kb, column: u8, row: u8, pressed: bool) {
@@ -112,7 +111,7 @@ impl Keyboard for UserKeyboard {
     type MatrixRowType = u8;
 }
 
-impl const Default for UserKeyboard {
+const impl Default for UserKeyboard {
     fn default() -> Self {
         Self {
             rotary_state: 0,
@@ -134,9 +133,9 @@ static KEYMAP: Keymap<UserKeyboard> = {
                 L_GUI,  L_ALT,  LAYHD1, SPACE,  L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE,  R_ALT,  L_ALT,  R_GUI
     ],[
         KC_F12, KC_F1 , KC_F2 , KC_F3 , KC_F4 , KC_F5 ,               KC_F6 , KC_F7 , KC_F8 , KC_F9 , KC_F10, KC_F11,
-        TAB   , TAB   , HOME  , ARRO_U, END   , PAGEUP,               PRIVK1, MS_BT1, MS_UP , MS_BT2, RESET , BCKSPC,
-        L_SHFT, CAPLOK, ARRO_L, ARRO_D, ARRO_R, PAGEDW,               KP_MIN, MS_LFT, MS_DWN, MS_RGT, KP_0  , ENTER ,
-        L_SHFT, M_PLAY, VOL_DO, MUTE  , VOL_UP, NO_OP ,               KC_N  , KC_M  , MS_BT3, DOT   , SLASH , R_SHFT,
+        TAB   , BRI_UP, HOME  , ARRO_U, END   , PAGEUP,               PRIVK1, MS_BT1, MS_UP , MS_BT2, RESET , BCKSPC,
+        L_SHFT, BRI_DO, ARRO_L, ARRO_D, ARRO_R, PAGEDW,               KP_MIN, MS_LFT, MS_DWN, MS_RGT, KP_0  , ENTER ,
+        L_SHFT, PLAYPS, VOL_DO, MUTE  , VOL_UP, NO_OP ,               PREV_T, NEXT_T, MS_BT3, DOT   , SLASH , R_SHFT,
                 L_GUI , L_ALT , NO_OP , SPACE , L_CTRL, NO_OP, NO_OP, R_CTRL, SPACE , R_ALT , L_ALT , R_GUI
     ]]
 };

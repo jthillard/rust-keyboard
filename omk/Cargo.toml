@@ -5,9 +5,9 @@ edition = "2024"
 
 [dependencies]
 keyboard-macros = { path = "../keyboard-macros" }
-lufa-rs = "0.1.0"
+lufa-rs = { version = "0.1" }
 avr-base = { path = "../avr-base" }
 avr_delay = { git = "https://github.com/avr-rust/delay", branch = "cycacc" }
 
-[build-dependencies]
-eeprom-magic = { path = "../eeprom-magic"}
+[features]
+oled = []

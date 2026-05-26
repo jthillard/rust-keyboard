@@ -15,7 +15,8 @@ use lufa_rs::{
 use crate::usb::{
     MAX_KEYS,
     descriptors::{
-        HID_ENDPOINT_SIZE, InterfaceDescriptors, KEYBOARD_IN_ENDPOINT_ADDR, MOUSE_IN_ENDPOINT_ADDR,
+        CONSUMER_IN_ENDPOINT_ADDR, HID_ENDPOINT_SIZE, InterfaceDescriptors,
+        KEYBOARD_IN_ENDPOINT_ADDR, MOUSE_IN_ENDPOINT_ADDR, UsbConsumerReportData,
         UsbMouseReportData,
     },
 };
@@ -61,6 +62,12 @@ pub extern "C" fn EVENT_USB_Device_ConfigurationChanged() {
         );
         config_success &= Endpoint_ConfigureEndpoint(
             MOUSE_IN_ENDPOINT_ADDR,
+            EP_TYPE_INTERRUPT as u8,
+            u16::from(HID_ENDPOINT_SIZE),
+            1,
+        );
+        config_success &= Endpoint_ConfigureEndpoint(
+            CONSUMER_IN_ENDPOINT_ADDR,
             EP_TYPE_INTERRUPT as u8,
             u16::from(HID_ENDPOINT_SIZE),
             1,
@@ -113,6 +120,14 @@ pub extern "C" fn EVENT_USB_Device_ControlRequest() {
                             Endpoint_Write_Control_Stream_LE(
                                 (&raw const mouse_report).cast::<c_void>(),
                                 size_of::<UsbMouseReportData>() as u16,
+                            );
+                        }
+                        c if c == InterfaceDescriptors::Consumer as u16 => {
+                            let consumer_report = UsbConsumerReportData::default();
+
+                            Endpoint_Write_Control_Stream_LE(
+                                (&raw const consumer_report).cast::<c_void>(),
+                                size_of::<UsbConsumerReportData>() as u16,
                             );
                         }
                         _ => panic!(),
@@ -171,9 +186,11 @@ static mut KEYBOARD_REPORT_DATA: UsbKeyboardReportData = UsbKeyboardReportData {
     reserved: 0,
 };
 static mut MOUSE_REPORT_DATA: UsbMouseReportData = UsbMouseReportData::default();
+static mut CONSUMER_REPORT_DATA: UsbConsumerReportData = UsbConsumerReportData::default();
 
 static mut KEYBOARD_REPORT_DATA_UPDATED: bool = false;
 static mut MOUSE_REPORT_DATA_UPDATED: bool = false;
+static mut CONSUMER_REPORT_DATA_UPDATED: bool = false;
 
 /// Adds a keycode to the keyboard report.
 ///
@@ -306,6 +323,24 @@ pub fn mouse_wheel_click_release() {
     unsafe { MOUSE_REPORT_DATA_UPDATED = true };
 }
 
+/// Adds a keycode to the consumer report.
+///
+/// # Arguments
+/// * `code` - The keycode to add.
+pub fn add_consumer_code(code: u16) {
+    unsafe {
+        CONSUMER_REPORT_DATA.usage = code;
+        CONSUMER_REPORT_DATA_UPDATED = true;
+    }
+}
+
+pub fn clear_consumer_code() {
+    unsafe {
+        CONSUMER_REPORT_DATA.usage = 0;
+        CONSUMER_REPORT_DATA_UPDATED = true;
+    }
+}
+
 /// Sends the next mouse HID report if needed.
 pub fn send_next_mouse_report() {
     if unsafe { USB_DEVICE_STATE } != UsbDeviceStates::DeviceStateConfigured as u8 {
@@ -375,8 +410,39 @@ pub fn send_next_keyboard_report() {
     }
 }
 
+/// Sends the next consumer HID report if needed.
+pub fn send_next_consumer_report() {
+    if unsafe { USB_DEVICE_STATE } != UsbDeviceStates::DeviceStateConfigured as u8 {
+        return;
+    }
+    unsafe {
+        let send_report = if IDLE_COUNT != 0 && IDLE_MS_REMAINING == 0 {
+            IDLE_MS_REMAINING = IDLE_COUNT;
+            true
+        } else {
+            CONSUMER_REPORT_DATA_UPDATED
+        };
+
+        // Select the keyboard endpoint
+        Endpoint_SelectEndpoint(CONSUMER_IN_ENDPOINT_ADDR);
+
+        if Endpoint_IsReadWriteAllowed() && send_report {
+            CONSUMER_REPORT_DATA_UPDATED = false;
+
+            Endpoint_Write_Stream_LE(
+                (&raw const CONSUMER_REPORT_DATA).cast::<c_void>(),
+                size_of::<UsbConsumerReportData>() as u16,
+                null_mut(),
+            );
+
+            Endpoint_ClearIN();
+        }
+    }
+}
+
 /// Handles the HID task, sending reports.
 pub fn hid_task() {
     send_next_keyboard_report();
     send_next_mouse_report();
+    send_next_consumer_report();
 }

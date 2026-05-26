@@ -4,7 +4,6 @@
 use crate::{
     Keyboard, OmkKeyboard,
     atomic::atomic,
-    interrupts::InterruptsHandler,
     is_left,
     timer::{timer_elapsed, timer_read},
 };
@@ -136,10 +135,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
     /// Handles the matrix task, including scanning and processing key events.
     ///
     /// Returns `true` if any key events were detected, or `false` otherwise.
-    pub fn matrix_task(&mut self) -> bool
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn matrix_task(&mut self) -> bool {
         let our_matrix_changed = self.matrix_scan();
         self.serial_task();
         self.key_task(our_matrix_changed)

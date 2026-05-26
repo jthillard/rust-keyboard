@@ -41,22 +41,29 @@ use core::{
     panic::PanicInfo,
 };
 mod limited_storage;
+#[cfg(feature = "oled")]
+use crate::timer::timer_read;
 use crate::{
     init::disable_watchdog,
     interrupts::InterruptsHandler,
-    keymap::{CustomKey, Keymap},
+    keymap::{CustomKey, Key, Keymap},
+    keys::{KC_0, KC_1, KC_A, L_SHFT},
     limited_storage::LimitedStorage,
     primitive::{Array2D, BinPackedArray, IndexByValue, progmem::ProgmemRef},
     rotary_encoder::RotaryEncoder,
     serial::shared_memory::{MasterSharedMemory, SlaveSharedMemory},
-    timer::{timer_init, timer_read},
+    timer::timer_init,
     usb::{events::hid_task, get_mouse_delta, set_mouse_delta},
 };
-use keyboard_macros::progmem;
 pub use limited_storage::Oom;
 use lufa_rs::{USB_Init, USB_USBTask};
 
+pub use keyboard_macros::{
+    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, progmem,
+};
+
 pub mod atomic;
+#[cfg(feature = "oled")]
 pub mod graphics;
 pub mod i2c;
 pub mod init;
@@ -71,12 +78,15 @@ pub mod serial;
 pub mod timer;
 pub mod usb;
 
+#[cfg(feature = "oled")]
 const FPS: usize = 30;
+#[cfg(feature = "oled")]
 const FPS_DELTA_MS: usize = 1000 / FPS;
 
-pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
+pub trait Keyboard:
+    Sized + const Default + 'static + PrivateConfig + InterruptsHandler<Self>
+{
     type const LAYER_COUNT: usize;
-    const HAVE_SCREEN: bool;
 
     type const MATRIX_ROWS: usize;
     type const MATRIX_COLUMNS: usize;
@@ -145,6 +155,7 @@ pub trait Keyboard: Sized + const Default + 'static + PrivateConfig {
 
     fn key_changed(_keyboard: &mut OmkKeyboard<Self>, _column: u8, _row: u8, _pressed: bool) {}
 
+    #[cfg(feature = "oled")]
     fn oled_task(_keyboard: &mut OmkKeyboard<Self>) {}
 
     /// A Holder for all suplementary data that you want accessible from the interrupts handlers.
@@ -166,16 +177,17 @@ pub type UnPressHandler<User> =
     fn(key: &dyn CustomKey<User>, row: u8, column: u8, layer: u8, keyboard: &mut OmkKeyboard<User>);
 
 pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
-    pub user: User,
+    user: User,
 
-    pub raw_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub previous_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
-    pub current_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    raw_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
+    previous_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    current_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
 
-    pub layer: u8,
-    pub keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
-    pub mouse_state: OmkMouse<User>,
+    layer: u8,
+    keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
+    mouse_state: OmkMouse<User>,
 
+    #[cfg(feature = "oled")]
     last_oled_rendering: u16,
 
     next_press_handler_override: Option<(PressHandler<User>, u8)>,
@@ -183,16 +195,16 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
 }
 
 pub struct OmkMouse<User> {
-    pub up: bool,
-    pub down: bool,
-    pub left: bool,
-    pub right: bool,
+    up: bool,
+    down: bool,
+    left: bool,
+    right: bool,
     buttons_held_duration: u16,
     current_speed: u8,
     _phantom: PhantomData<User>,
 }
 
-impl<User: Keyboard> const Default for OmkMouse<User> {
+const impl<User: Keyboard> Default for OmkMouse<User> {
     fn default() -> Self {
         Self {
             up: false,
@@ -207,15 +219,15 @@ impl<User: Keyboard> const Default for OmkMouse<User> {
 }
 
 pub struct OmkShared<User: Keyboard> {
-    pub master_memory: MasterSharedMemory<User>,
-    pub slave_memory: SlaveSharedMemory<User>,
-    pub rotary_encoder: RotaryEncoder<User>,
-    pub user: User::InterruptAccessibleMemory,
+    master_memory: MasterSharedMemory<User>,
+    slave_memory: SlaveSharedMemory<User>,
+    rotary_encoder: RotaryEncoder<User>,
+    _user: User::InterruptAccessibleMemory,
 }
 
 pub struct OmkMetaHolder<User: Keyboard> {
     pub keyboard: SyncUnsafeCell<OmkKeyboard<User>>,
-    pub shared: SyncUnsafeCell<OmkShared<User>>,
+    shared: SyncUnsafeCell<OmkShared<User>>,
 }
 
 unsafe impl<User: Keyboard> Sync for OmkShared<User> {}
@@ -233,6 +245,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
                 layer: 0,
                 keys_actual_layer: [0; _],
                 mouse_state: OmkMouse::default(),
+                #[cfg(feature = "oled")]
                 last_oled_rendering: 0,
                 next_press_handler_override: None,
                 release_handler_overrides: LimitedStorage::new(),
@@ -241,7 +254,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
                 master_memory: MasterSharedMemory::new(),
                 slave_memory: SlaveSharedMemory::new(),
                 rotary_encoder: RotaryEncoder::new(),
-                user: User::InterruptAccessibleMemory::default(),
+                _user: User::InterruptAccessibleMemory::default(),
             }),
         }
     }
@@ -252,10 +265,13 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub fn panic_handler(_info: &PanicInfo) -> ! {
         User::RED_LED_PIN.gpio_set_pin_output();
         User::RED_LED_PIN.gpio_write_pin_low();
-        let _ = Self::oled_on();
-        Self::clear();
-        Self::draw_text("/!\\ PANIC".chars(), 0, 0);
-        let _ = Self::render(true);
+        #[cfg(feature = "oled")]
+        {
+            let _ = Self::oled_on();
+            Self::clear();
+            Self::draw_text("/!\\ PANIC".chars(), 0, 0);
+            let _ = Self::render(true);
+        }
         loop {
             delay_us::<100_000>();
             User::RED_LED_PIN.gpio_write_pin_high();
@@ -263,16 +279,14 @@ impl<User: Keyboard> OmkKeyboard<User> {
             User::RED_LED_PIN.gpio_write_pin_low();
         }
     }
-    pub fn init(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn init(&mut self) {
         avr_base::pins::B0.gpio_set_pin_output();
         avr_base::pins::B0.gpio_write_pin_high();
         User::RED_LED_PIN.gpio_set_pin_output();
         User::RED_LED_PIN.gpio_write_pin_high();
         disable_watchdog();
         timer_init();
+        #[cfg(feature = "oled")]
         let _ = Self::init_graphics();
         Self::serial_init();
         RotaryEncoder::<User>::init();
@@ -290,10 +304,8 @@ impl<User: Keyboard> OmkKeyboard<User> {
         // Enable interrupts
         unsafe { asm!("sei") };
     }
-    pub fn task(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    #[cfg_attr(not(feature = "oled"), allow(unused_assignments))]
+    pub fn task(&mut self) {
         let rotary = RotaryEncoder::<User>::task(self);
         let mut changed = rotary.0 != 0 || rotary.1 != 0;
         if changed {
@@ -302,20 +314,21 @@ impl<User: Keyboard> OmkKeyboard<User> {
         changed |= self.matrix_task();
         self.mouse_task();
 
-        let current_time = timer_read();
-        if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32 {
-            User::oled_task(self);
-            let _ = Self::render(changed);
-            self.last_oled_rendering = current_time as u16;
+        #[cfg(feature = "oled")]
+        {
+            let current_time = timer_read();
+            if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32
+            {
+                User::oled_task(self);
+                let _ = Self::render(changed);
+                self.last_oled_rendering = current_time as u16;
+            }
         }
 
         self.usb_task();
     }
 
-    pub fn usb_task(&mut self)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn usb_task(&mut self) {
         if is_master() {
             hid_task();
             unsafe {
@@ -360,6 +373,15 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
+    pub const fn layer(&self) -> u8 {
+        self.layer
+    }
+    pub const fn user(&self) -> &User {
+        &self.user
+    }
+    pub const fn user_mut(&mut self) -> &mut User {
+        &mut self.user
+    }
     pub const fn get_layer_up(&mut self, count: u8) -> u8 {
         self.layer - count
     }
@@ -436,28 +458,43 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
-    pub fn send_key_press(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key_press(&mut self, key: &dyn CustomKey<User>) {
         key.on_pressed(self);
         self.usb_task();
-        delay_ms::<10>();
+        delay_ms::<5>();
     }
-    pub fn send_key_release(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key_release(&mut self, key: &dyn CustomKey<User>) {
         key.on_released(self);
         self.usb_task();
-        delay_ms::<10>();
+        delay_ms::<5>();
     }
-    pub fn send_key(&mut self, key: &dyn CustomKey<User>)
-    where
-        User: InterruptsHandler<User>,
-    {
+    pub fn send_key(&mut self, key: &dyn CustomKey<User>) {
         self.send_key_press(key);
         self.send_key_release(key);
+    }
+    pub fn send_text(&mut self, txt: &str) {
+        let mut uppercase = false;
+        for c in txt.chars() {
+            if c.is_uppercase() && !uppercase {
+                self.send_key_press(L_SHFT);
+                uppercase = true;
+            } else if c.is_lowercase() && uppercase {
+                self.send_key_release(L_SHFT);
+                uppercase = false;
+            }
+            if let Some(key) = match c.to_ascii_lowercase() {
+                'a'..='z' => Some(Key(KC_A.0 + c as u8 - b'a')),
+                '1'..='9' => Some(Key(KC_1.0 + c as u8 - b'1')),
+                '0' => Some(Key(KC_0.0)),
+                _ => None,
+            } {
+                self.send_key(&key);
+            }
+        }
+
+        if uppercase {
+            self.send_key_release(L_SHFT);
+        }
     }
 }
 
