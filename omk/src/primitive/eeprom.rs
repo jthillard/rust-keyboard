@@ -9,7 +9,7 @@ use core::{
 
 use crate::atomic::atomic;
 use crate::primitive::IndexByValue;
-use avr_base::register::{EECR, EEPE, EEARH, EEARL, EERE, EEDR, EEMPE};
+use avr_base::register::{EEARH, EEARL, EECR, EEDR, EEMPE, EEPE, EERE};
 use core::hint::unlikely;
 
 /// Akin a *const T, but in eeprom
@@ -360,7 +360,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRef<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        assert!(index < N, );
+        assert!(index < N,);
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,
@@ -373,7 +373,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRefMut<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        assert!(index < N, );
+        assert!(index < N,);
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,

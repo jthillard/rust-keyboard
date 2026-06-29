@@ -22,7 +22,7 @@ pub struct Oom();
 
 impl<const SIZE: usize, T: Copy + const Destruct> LimitedStorage<SIZE, T> {
     pub const fn new() -> Self {
-        assert!(SIZE < 255, );
+        assert!(SIZE < 255,);
 
         Self {
             next_avail: 0,

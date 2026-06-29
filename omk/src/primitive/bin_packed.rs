@@ -1,6 +1,6 @@
+use crate::progmem::ProgmemRef;
 use core::iter::Iterator;
 use core::ops::{Index, IndexMut};
-use crate::progmem::ProgmemRef;
 
 #[derive(Copy, Clone)]
 pub struct BinPackedArray<const N: usize> {
@@ -29,7 +29,7 @@ impl<const N: usize> Default for BinPackedArray<N> {
     }
 }
 
-impl<T : DataStorage> DataStorage for ProgmemRef<T> {}
+impl<T: DataStorage> DataStorage for ProgmemRef<T> {}
 
 impl<const N: usize> BinPackedArray<N> {
     #[inline(always)]

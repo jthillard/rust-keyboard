@@ -218,7 +218,7 @@ impl<T, const N: usize> IndexByValue<usize> for ProgmemRef<[T; N]> {
     type Data = ProgmemRef<T>;
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        assert!(index < N, );
+        assert!(index < N,);
         ProgmemRef {
             ptr: (self.ptr.cast::<T>().wrapping_add(index)),
         }

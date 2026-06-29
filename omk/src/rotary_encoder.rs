@@ -1,6 +1,6 @@
 use core::{marker::PhantomData, num::Wrapping};
 
-use crate::InterruptsHandler;
+use crate::{InterruptsHandler, is_left};
 use crate::{Keyboard, OmkKeyboard, atomic::atomic_access, is_master};
 
 /// Represents a rotary encoder with user-defined constraints.
@@ -20,8 +20,8 @@ impl<User: Keyboard> Copy for RotaryEncoder<User> {}
 #[derive(Clone, Copy)]
 pub(crate) struct RotaryState {
     state: u8,
-    pulses: Wrapping<u8>,
-    prev_other_pulses: u8,
+    pulses: Wrapping<i8>,
+    prev_other_pulses: Wrapping<i8>,
 }
 
 impl<User: Keyboard> Default for RotaryEncoder<User> {
@@ -46,7 +46,7 @@ pub(crate) unsafe fn fast_encoder_task<User: Keyboard + InterruptsHandler<User>>
     unsafe {
         (*encoder).encoder.state = (*encoder).encoder.state << 2 | new_state;
         let add = LUT[(*encoder).encoder.state as usize % 16];
-        (*encoder).encoder.pulses += add as u8;
+        (*encoder).encoder.pulses += add;
         let other = if is_master() {
             &mut (*<User as InterruptsHandler<User>>::SHARED_MEMORY_MASTER)
                 .master_rotary_encoder_pulses
@@ -54,7 +54,7 @@ pub(crate) unsafe fn fast_encoder_task<User: Keyboard + InterruptsHandler<User>>
             &mut (*<User as InterruptsHandler<User>>::SHARED_MEMORY_SLAVE)
                 .slave_rotary_encoder_pulses
         };
-        *other = other.wrapping_add_signed(add);
+        *other = other.wrapping_add(add);
     }
 }
 
@@ -66,7 +66,7 @@ impl<User: Keyboard> RotaryEncoder<User> {
             encoder: RotaryState {
                 state: 0,
                 pulses: Wrapping(0),
-                prev_other_pulses: 0,
+                prev_other_pulses: Wrapping(0),
             },
             _phantom: PhantomData,
         }
@@ -87,16 +87,20 @@ impl<User: Keyboard> RotaryEncoder<User> {
                 let encoder = &mut shared.rotary_encoder.encoder;
                 let this = encoder.pulses.0 / User::ROTARY_ENCODER_RESOLUTION;
                 encoder.pulses %= User::ROTARY_ENCODER_RESOLUTION;
-                let other_new = if is_master() {
+                let other_new = Wrapping(if is_master() {
                     shared.slave_memory.slave_rotary_encoder_pulses
                 } else {
                     shared.master_memory.master_rotary_encoder_pulses
-                };
+                });
                 let other_pulses =
-                    (other_new - encoder.prev_other_pulses) / User::ROTARY_ENCODER_RESOLUTION;
+                    (other_new - encoder.prev_other_pulses).0 / User::ROTARY_ENCODER_RESOLUTION;
                 encoder.prev_other_pulses += other_pulses * User::ROTARY_ENCODER_RESOLUTION;
 
-                (other_pulses as i8, this as i8)
+                if is_left() {
+                    (this, other_pulses)
+                } else {
+                    (other_pulses, this)
+                }
             })
         }
     }

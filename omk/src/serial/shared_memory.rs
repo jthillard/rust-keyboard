@@ -7,7 +7,7 @@ use crate::Keyboard;
 #[repr(C, packed)]
 pub struct MasterSharedMemory<User: Keyboard> {
     pub(crate) master_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub(crate) master_rotary_encoder_pulses: u8,
+    pub(crate) master_rotary_encoder_pulses: i8,
 }
 
 impl<User: Keyboard> MasterSharedMemory<User> {
@@ -32,7 +32,7 @@ impl<User: Keyboard> Default for MasterSharedMemory<User> {
 #[repr(C, packed)]
 pub struct SlaveSharedMemory<User: Keyboard> {
     pub(crate) slave_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    pub(crate) slave_rotary_encoder_pulses: u8,
+    pub(crate) slave_rotary_encoder_pulses: i8,
 }
 
 impl<User: Keyboard> SlaveSharedMemory<User> {

@@ -76,7 +76,7 @@ impl Keyboard for UserKeyboard {
 
     const USER_FONTPLATE: ProgmemRef<[u8; Self::FONT_SIZE]> = USER_FONTPLATE;
 
-    const KEYMAP: progmem::ProgmemRef<Keymap<Self>> = KEYMAP;
+    const KEYMAP: ProgmemRef<Keymap<Self>> = KEYMAP;
 
     fn rotary_encoder_handler(keyboard: &mut OmkKeyboard<Self>, rotary: (i8, i8)) {
         if is_left() {
@@ -111,7 +111,7 @@ impl Keyboard for UserKeyboard {
     type MatrixRowType = u8;
 }
 
-const impl Default for UserKeyboard {
+impl const Default for UserKeyboard {
     fn default() -> Self {
         Self {
             rotary_state: 0,

@@ -115,7 +115,7 @@ pub trait Keyboard:
     } else {
         Self::RIGHT_ENCODER_PIN2
     };
-    const ROTARY_ENCODER_RESOLUTION: u8 = 1;
+    const ROTARY_ENCODER_RESOLUTION: i8 = 1;
 
     const RED_LED_PIN: Pin;
     const SOFT_SERIAL_PIN: Pin;

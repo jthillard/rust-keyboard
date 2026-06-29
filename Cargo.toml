@@ -2,7 +2,7 @@ cargo-features = ["panic-immediate-abort"]
 
 [workspace]
 resolver = "3"
-members = ["avr-base", "omk", "keyboard-macros", "examples/louwen", "examples/surv"]
+members = ["avr-base", "omk", "keyboard-macros", "examples/mwa", "examples/surv"]
 
 
 [profile.dev]

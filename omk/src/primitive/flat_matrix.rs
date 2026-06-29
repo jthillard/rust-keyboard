@@ -76,9 +76,11 @@ impl<const COL: u8, const ROW: u8, const N: usize> Array2D<COL, ROW, u16, BinPac
     }
 }
 
-impl<const COL:u8, const ROW: u8, const N:usize> Array2D<COL, ROW, u16, ProgmemRef<BinPackedArray<N>>> {
+impl<const COL: u8, const ROW: u8, const N: usize>
+    Array2D<COL, ROW, u16, ProgmemRef<BinPackedArray<N>>>
+{
     #[must_use]
-    pub const fn from_existing(data: ProgmemRef<BinPackedArray<N>>) -> Self{
+    pub const fn from_existing(data: ProgmemRef<BinPackedArray<N>>) -> Self {
         if N == (COL as usize * ROW as usize).div_ceil(8) {
             Self {
                 backend: data,
@@ -87,7 +89,6 @@ impl<const COL:u8, const ROW: u8, const N:usize> Array2D<COL, ROW, u16, ProgmemR
         } else {
             panic!()
         }
-        
     }
 }
 
@@ -178,11 +179,11 @@ where
         }
     }
 }
-pub trait Container2DMut<Idx, T> : Container2D<Idx, T>
+pub trait Container2DMut<Idx, T>: Container2D<Idx, T>
 where
     Idx: Copy + From<u8> + From<u16> + Add<Output = Idx> + Mul<Output = Idx>,
     T: IndexByValueMut<Idx>,
-    Self::SliceContainer: IndexByValueMut<Idx>
+    Self::SliceContainer: IndexByValueMut<Idx>,
 {
     fn backend_mut(&mut self) -> &mut Self::SliceContainer;
 
@@ -238,7 +239,6 @@ where
         }
     }
 }
-
 
 impl<Idx, T, const COL: u8, const ROW: u8> Container2D<Idx, T> for Array2D<COL, ROW, Idx, T>
 where
