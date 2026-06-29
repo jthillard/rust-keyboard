@@ -111,7 +111,7 @@ impl Keyboard for UserKeyboard {
     type MatrixRowType = u8;
 }
 
-impl const Default for UserKeyboard {
+const impl Default for UserKeyboard {
     fn default() -> Self {
         Self {
             rotary_state: 0,
