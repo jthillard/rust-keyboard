@@ -87,7 +87,7 @@ impl Keyboard for UserKeyboard {
 
         if is_master() {
             // scroll faster in navigation layer
-            let multiplier = if keyboard.layer() == 1 { 2 } else { 1 };
+            let multiplier = if keyboard.layer() == 1 { 3 } else { 1 };
 
             if rotary.1 != 0 {
                 set_vertical_wheel_delta(-rotary.1 * multiplier);
