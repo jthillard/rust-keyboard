@@ -262,7 +262,7 @@ impl<User: Keyboard> OmkMetaHolder<User> {
 
 impl<User: Keyboard> OmkKeyboard<User> {
     #[inline(always)]
-    pub fn panic_handler(_info: &PanicInfo) -> ! {
+    pub fn panic_handler(info: &PanicInfo) -> ! {
         User::RED_LED_PIN.gpio_set_pin_output();
         User::RED_LED_PIN.gpio_write_pin_low();
         #[cfg(feature = "oled")]
@@ -270,6 +270,17 @@ impl<User: Keyboard> OmkKeyboard<User> {
             let _ = Self::oled_on();
             Self::clear();
             Self::draw_text("/!\\ PANIC".chars(), 0, 0);
+
+            if let Some(location) = info.location() {
+                let line = location.line();
+                Self::draw_text("line:".chars(), 0, User::CHAR_HEIGHT * 4);
+                Self::draw_u16(line as u16, 0, User::CHAR_HEIGHT * 5);
+
+                let column = location.column();
+                Self::draw_text("col:".chars(), 0, User::CHAR_HEIGHT * 6);
+                Self::draw_u16(column as u16, 0, User::CHAR_HEIGHT * 7);
+            }
+
             let _ = Self::render(true);
         }
         loop {
