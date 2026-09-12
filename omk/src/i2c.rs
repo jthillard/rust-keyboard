@@ -93,6 +93,7 @@ pub fn i2c_wait(timeout: u16) -> Result<(), I2CError> {
             if (timeout != I2C_TIMEOUT_INFINITE as u16)
                 && (timer_elapsed16(timeout_timer) > timeout)
             {
+                write_volatile(TWCR, 0);
                 return Err(I2CError());
             }
         }
@@ -128,7 +129,10 @@ pub fn i2c_write(data: u8, timeout: u16) -> Result<(), I2CError> {
 
         match read_volatile(TWSR) & 0xF8 {
             MT_SLA_ACK | MT_DATA_ACK => Result::Ok(()),
-            _ => Err(I2CError()),
+            _ => {
+                write_volatile(TWCR, 0);
+                Err(I2CError())
+            }
         }
     }
 }

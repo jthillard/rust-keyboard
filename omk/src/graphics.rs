@@ -215,7 +215,8 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
     pub fn render(activity_has_occured: bool) -> Result<(), I2CError> {
         if !unsafe { INITIALIZED } {
             //nothing to do as screen is not started
-            return Ok(());
+            //return Ok(());
+            Self::oled_on()?;
         }
 
         if activity_has_occured {
