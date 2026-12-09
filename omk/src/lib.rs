@@ -427,8 +427,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
         match self.next_press_handler_override.take() {
             None => key.complete_on_pressed(self, row, column),
             Some((fun, i)) => {
+                // Encode handler slot as a negative sentinel: slot 0 -> -1, etc.
+                // This avoids colliding with valid layer indices (>= 0).
                 self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
-                    -i.cast_signed();
+                    -(i.cast_signed() + 1);
                 unsafe {
                     self.release_handler_overrides.access(i).1 = self.layer;
                 }
@@ -444,10 +446,8 @@ impl<User: Keyboard> OmkKeyboard<User> {
             self.get_key(key_actual_layer.cast_unsigned(), column, row)
                 .complete_on_released(self, row, column, key_actual_layer.cast_unsigned());
         } else {
-            let (fun, layer) = unsafe {
-                self.release_handler_overrides
-                    .pop((-key_actual_layer).cast_unsigned())
-            };
+            let slot = ((-key_actual_layer).cast_unsigned() - 1) as u8;
+            let (fun, layer) = unsafe { self.release_handler_overrides.pop(slot) };
             let key = self.get_key(layer, column, row);
             fun(key, row, column, layer, self);
         }
