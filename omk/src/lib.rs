@@ -188,7 +188,7 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
     mouse_state: OmkMouse<User>,
 
     #[cfg(feature = "oled")]
-    last_oled_rendering: u16,
+    last_oled_rendering: u32,
 
     next_press_handler_override: Option<(PressHandler<User>, u8)>,
     release_handler_overrides: LimitedStorage<10, (UnPressHandler<User>, u8)>,
@@ -328,11 +328,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
         #[cfg(feature = "oled")]
         {
             let current_time = timer_read();
-            if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32
-            {
+            if current_time.wrapping_sub(self.last_oled_rendering) > FPS_DELTA_MS as u32 {
                 User::oled_task(self);
                 let _ = Self::render(changed);
-                self.last_oled_rendering = current_time as u16;
+                self.last_oled_rendering = current_time;
             }
         }
 
