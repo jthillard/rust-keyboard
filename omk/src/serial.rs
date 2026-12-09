@@ -83,13 +83,17 @@ impl Transaction {
 
 const MAX_TRANSACTION_NUMBER: u8 = Transaction::User as u8;
 type const TRANSACTION_BITS_SIZE: usize = const {
-    MAX_TRANSACTION_NUMBER.ilog2() as usize
-        + if 2u8.pow(MAX_TRANSACTION_NUMBER.ilog2()) == MAX_TRANSACTION_NUMBER {
-            0
-        } else {
-            1
-        }
+    if MAX_TRANSACTION_NUMBER == 0 {
+        0
+    } else {
+        MAX_TRANSACTION_NUMBER.ilog2() as usize + 1
+    }
 };
+
+const _: () = assert!(
+    (1usize << TRANSACTION_BITS_SIZE) > MAX_TRANSACTION_NUMBER as usize,
+    "TRANSACTION_BITS_SIZE must cover every Transaction variant"
+);
 
 impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
     #[inline(always)]

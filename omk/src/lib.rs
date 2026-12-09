@@ -188,7 +188,7 @@ pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
     mouse_state: OmkMouse<User>,
 
     #[cfg(feature = "oled")]
-    last_oled_rendering: u16,
+    last_oled_rendering: u32,
 
     next_press_handler_override: Option<(PressHandler<User>, u8)>,
     release_handler_overrides: LimitedStorage<10, (UnPressHandler<User>, u8)>,
@@ -328,11 +328,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
         #[cfg(feature = "oled")]
         {
             let current_time = timer_read();
-            if current_time.wrapping_sub(u32::from(self.last_oled_rendering)) > FPS_DELTA_MS as u32
-            {
+            if current_time.wrapping_sub(self.last_oled_rendering) > FPS_DELTA_MS as u32 {
                 User::oled_task(self);
                 let _ = Self::render(changed);
-                self.last_oled_rendering = current_time as u16;
+                self.last_oled_rendering = current_time;
             }
         }
 
@@ -354,16 +353,20 @@ impl<User: Keyboard> OmkKeyboard<User> {
             || self.mouse_state.right
         {
             let (mut x, mut y) = get_mouse_delta();
-            self.mouse_state.buttons_held_duration += 1;
+            self.mouse_state.buttons_held_duration =
+                self.mouse_state.buttons_held_duration.saturating_add(1);
 
-            let new_speed = u16::from(User::MOUSE_BASE_SPEED)
-                + (self.mouse_state.buttons_held_duration * User::MOUSE_ACCELERATION / 3000);
+            let accel = u32::from(self.mouse_state.buttons_held_duration)
+                .saturating_mul(u32::from(User::MOUSE_ACCELERATION))
+                / 3000;
+            let new_speed = u32::from(User::MOUSE_BASE_SPEED).saturating_add(accel);
+            let max_speed = u32::from(User::MOUSE_MAX_SPEED);
 
-            if new_speed > u16::from(User::MOUSE_MAX_SPEED) {
-                self.mouse_state.current_speed = User::MOUSE_MAX_SPEED;
+            self.mouse_state.current_speed = if new_speed >= max_speed {
+                User::MOUSE_MAX_SPEED
             } else {
-                self.mouse_state.current_speed = new_speed as u8;
-            }
+                new_speed as u8
+            };
 
             if self.mouse_state.up {
                 y -= self.mouse_state.current_speed.cast_signed();
@@ -427,8 +430,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
         match self.next_press_handler_override.take() {
             None => key.complete_on_pressed(self, row, column),
             Some((fun, i)) => {
+                // Encode handler slot as a negative sentinel: slot 0 -> -1, etc.
+                // This avoids colliding with valid layer indices (>= 0).
                 self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
-                    -i.cast_signed();
+                    -(i.cast_signed() + 1);
                 unsafe {
                     self.release_handler_overrides.access(i).1 = self.layer;
                 }
@@ -444,10 +449,8 @@ impl<User: Keyboard> OmkKeyboard<User> {
             self.get_key(key_actual_layer.cast_unsigned(), column, row)
                 .complete_on_released(self, row, column, key_actual_layer.cast_unsigned());
         } else {
-            let (fun, layer) = unsafe {
-                self.release_handler_overrides
-                    .pop((-key_actual_layer).cast_unsigned())
-            };
+            let slot = ((-key_actual_layer).cast_unsigned() - 1) as u8;
+            let (fun, layer) = unsafe { self.release_handler_overrides.pop(slot) };
             let key = self.get_key(layer, column, row);
             fun(key, row, column, layer, self);
         }
@@ -493,9 +496,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
                 self.send_key_release(L_SHFT);
                 uppercase = false;
             }
-            if let Some(key) = match c.to_ascii_lowercase() {
-                'a'..='z' => Some(Key(KC_A.0 + c as u8 - b'a')),
-                '1'..='9' => Some(Key(KC_1.0 + c as u8 - b'1')),
+            let lower = c.to_ascii_lowercase();
+            if let Some(key) = match lower {
+                'a'..='z' => Some(Key(KC_A.0 + lower as u8 - b'a')),
+                '1'..='9' => Some(Key(KC_1.0 + lower as u8 - b'1')),
                 '0' => Some(Key(KC_0.0)),
                 _ => None,
             } {
