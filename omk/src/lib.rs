@@ -353,16 +353,20 @@ impl<User: Keyboard> OmkKeyboard<User> {
             || self.mouse_state.right
         {
             let (mut x, mut y) = get_mouse_delta();
-            self.mouse_state.buttons_held_duration += 1;
+            self.mouse_state.buttons_held_duration =
+                self.mouse_state.buttons_held_duration.saturating_add(1);
 
-            let new_speed = u16::from(User::MOUSE_BASE_SPEED)
-                + (self.mouse_state.buttons_held_duration * User::MOUSE_ACCELERATION / 3000);
+            let accel = u32::from(self.mouse_state.buttons_held_duration)
+                .saturating_mul(u32::from(User::MOUSE_ACCELERATION))
+                / 3000;
+            let new_speed = u32::from(User::MOUSE_BASE_SPEED).saturating_add(accel);
+            let max_speed = u32::from(User::MOUSE_MAX_SPEED);
 
-            if new_speed > u16::from(User::MOUSE_MAX_SPEED) {
-                self.mouse_state.current_speed = User::MOUSE_MAX_SPEED;
+            self.mouse_state.current_speed = if new_speed >= max_speed {
+                User::MOUSE_MAX_SPEED
             } else {
-                self.mouse_state.current_speed = new_speed as u8;
-            }
+                new_speed as u8
+            };
 
             if self.mouse_state.up {
                 y -= self.mouse_state.current_speed.cast_signed();
