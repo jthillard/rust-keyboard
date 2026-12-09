@@ -43,9 +43,11 @@ impl<const N: usize> BinPackedArray<N> {
             let mut loctet = *octet;
             let mut result: u8 = 0;
             let index = 8 * i;
-            for i in 0..8_u8 {
-                result <<= 1;
-                result += u8::from(fun(loctet & 1 != 0, index as u16 + u16::from(i)));
+            for bit in 0..8_u8 {
+                let value = fun(loctet & 1 != 0, index as u16 + u16::from(bit));
+                if value {
+                    result |= 1 << bit;
+                }
                 loctet >>= 1;
             }
             *octet = result;
