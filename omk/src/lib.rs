@@ -496,9 +496,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
                 self.send_key_release(L_SHFT);
                 uppercase = false;
             }
-            if let Some(key) = match c.to_ascii_lowercase() {
-                'a'..='z' => Some(Key(KC_A.0 + c as u8 - b'a')),
-                '1'..='9' => Some(Key(KC_1.0 + c as u8 - b'1')),
+            let lower = c.to_ascii_lowercase();
+            if let Some(key) = match lower {
+                'a'..='z' => Some(Key(KC_A.0 + lower as u8 - b'a')),
+                '1'..='9' => Some(Key(KC_1.0 + lower as u8 - b'1')),
                 '0' => Some(Key(KC_0.0)),
                 _ => None,
             } {
