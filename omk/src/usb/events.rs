@@ -284,11 +284,21 @@ pub fn get_mouse_delta() -> (i8, i8) {
 }
 
 // Mouse clicks
-pub fn mouse_click_press(button: u8) {
+/// # Safety
+/// `button` must be a valid HID mouse button in `1..=8` and the USB mouse
+/// interface must be initialized (as is the case in normal firmware operation).
+/// Passing a value outside `1..=8` would underflow/overflow the bit shift and
+/// corrupt the mouse report bitfield.
+pub unsafe fn mouse_click_press(button: u8) {
     unsafe { MOUSE_REPORT_DATA.button |= 1 << (button - 1) };
     unsafe { MOUSE_REPORT_DATA_UPDATED = true };
 }
-pub fn mouse_click_release(button: u8) {
+/// # Safety
+/// `button` must be a valid HID mouse button in `1..=8` and the USB mouse
+/// interface must be initialized (as is the case in normal firmware operation).
+/// Passing a value outside `1..=8` would underflow/overflow the bit shift and
+/// corrupt the mouse report bitfield.
+pub unsafe fn mouse_click_release(button: u8) {
     unsafe { MOUSE_REPORT_DATA.button &= !(1 << (button - 1)) };
     unsafe { MOUSE_REPORT_DATA_UPDATED = true };
 }
