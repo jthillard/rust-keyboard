@@ -13,7 +13,7 @@ use avr_delay::{delay_cycles, delay_us};
 
 use crate::{
     Keyboard, OmkKeyboard,
-    atomic::atomic_access,
+    atomic::{atomic, atomic_access},
     interrupts::InterruptsHandler,
     is_master,
     serial::shared_memory::{MasterSharedMemory, SlaveSharedMemory},
@@ -460,7 +460,10 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
                     return false;
                 }
             } else {
-                unsafe { ERROR_COUNT += 1 };
+                // Interrupt-safe increment: this path runs both from the serial
+                // interrupt and from the main context, so guard the read-modify-
+                // write with cli to avoid lost increments and a data race.
+                atomic(|| unsafe { ERROR_COUNT += 1 });
                 return true;
             }
         }
