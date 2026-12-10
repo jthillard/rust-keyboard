@@ -130,7 +130,7 @@ pub extern "C" fn EVENT_USB_Device_ControlRequest() {
                                 size_of::<UsbConsumerReportData>() as u16,
                             );
                         }
-                        _ => panic!(),
+                        _ => {}
                     }
                     Endpoint_ClearOUT();
                 }
