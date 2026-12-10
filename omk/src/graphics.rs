@@ -4,10 +4,10 @@ use crate::i2c::I2CError;
 use crate::progmem::ProgmemRef;
 use crate::{Keyboard, OmkKeyboard, PrivateConfig, i2c, progmem};
 
-type const OLED_DISPLAY_HEIGHT: u8 = 32;
-type const OLED_DISPLAY_WIDTH: u8 = 128;
+type const OLED_DISPLAY_WIDTH: u8 = 32;
+type const OLED_DISPLAY_HEIGHT: u8 = 128;
 type const OLED_MATRIX_SIZE: usize =
-    const { (OLED_DISPLAY_HEIGHT as usize) * (OLED_DISPLAY_WIDTH as usize) / 8 };
+    const { (OLED_DISPLAY_WIDTH as usize) * (OLED_DISPLAY_HEIGHT as usize) / 8 };
 type const OLED_DISPLAY_ADDRESS: u8 = 60;
 
 use crate::primitive::{
@@ -16,21 +16,21 @@ use crate::primitive::{
 use crate::timer::{timer_expired, timer_read};
 
 static mut FRAMEBUF_BINARRAY: Array2D<
-    OLED_DISPLAY_HEIGHT,
     OLED_DISPLAY_WIDTH,
+    OLED_DISPLAY_HEIGHT,
     u16,
     BinPackedArray<OLED_MATRIX_SIZE>,
-> = Array2D::<OLED_DISPLAY_HEIGHT, OLED_DISPLAY_WIDTH, _, BinPackedArray<OLED_MATRIX_SIZE>>::new();
+> = Array2D::<OLED_DISPLAY_WIDTH, OLED_DISPLAY_HEIGHT, _, BinPackedArray<OLED_MATRIX_SIZE>>::new();
 
 fn as_u8_buf(
     buffer: &mut Array2D<
-        OLED_DISPLAY_HEIGHT,
         OLED_DISPLAY_WIDTH,
+        OLED_DISPLAY_HEIGHT,
         u16,
         BinPackedArray<OLED_MATRIX_SIZE>,
     >,
-) -> SizedView<4, OLED_DISPLAY_WIDTH, usize, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]> {
-    SizedView::<4, OLED_DISPLAY_WIDTH, _, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]>::new(
+) -> SizedView<4, OLED_DISPLAY_HEIGHT, usize, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]> {
+    SizedView::<4, OLED_DISPLAY_HEIGHT, _, [u8; OLED_MATRIX_SIZE], &mut [u8; OLED_MATRIX_SIZE]>::new(
         &mut buffer.backend_mut().data,
     )
 }
@@ -87,7 +87,7 @@ type OledBlockType = u16; // Type to use for segmenting the oled display for sma
 const ALL_DIRTY: OledBlockType = !(0 as OledBlockType);
 const OLED_BLOCK_COUNT: u8 = size_of::<OledBlockType>() as u8 * 8; // 16 (compile time mathed)
 type const OLED_BLOCK_ROWS: u8 =
-    const { (OLED_DISPLAY_WIDTH as u16 / OLED_BLOCK_COUNT as u16) as u8 }; // 8 (compile time mathed)
+    const { (OLED_DISPLAY_HEIGHT as u16 / OLED_BLOCK_COUNT as u16) as u8 }; // 8 (compile time mathed)
 
 #[progmem]
 static DISPLAY_SETUP1: [u8; 9] = [
@@ -96,7 +96,7 @@ static DISPLAY_SETUP1: [u8; 9] = [
     DISPLAY_CLOCK,
     OLED_DISPLAY_CLOCK,
     MULTIPLEX_RATIO,
-    OLED_DISPLAY_HEIGHT - 1,
+    OLED_DISPLAY_WIDTH - 1,
     DISPLAY_START_LINE,
     CHARGE_PUMP,
     0x14,
@@ -332,13 +332,19 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
     }
 
     pub fn draw_text<T: Iterator<Item = char>>(text: T, mut offset_x: u8, mut offset_y: u8) {
+        // The panel is 32 px wide and 128 px tall: `offset_x` counts the
+        // 32 px axis (`OLED_DISPLAY_WIDTH`) and `offset_y` the 128 px axis
+        // (`OLED_DISPLAY_HEIGHT`).
         for ascii in text {
-            if offset_x + User::CHAR_WIDTH >= OLED_DISPLAY_HEIGHT {
+            if offset_x.saturating_add(User::CHAR_WIDTH) > OLED_DISPLAY_WIDTH {
                 offset_x = 0;
-                offset_y += User::CHAR_HEIGHT;
+                offset_y = offset_y.saturating_add(User::CHAR_HEIGHT);
+            }
+            if offset_y.saturating_add(User::CHAR_HEIGHT) > OLED_DISPLAY_HEIGHT {
+                break;
             }
             Self::draw_char(ascii, offset_x, offset_y);
-            offset_x += User::CHAR_WIDTH;
+            offset_x = offset_x.saturating_add(User::CHAR_WIDTH);
         }
     }
 
@@ -347,27 +353,32 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         offset_x: u8,
         offset_y: u8,
     ) {
-        let mut view =
-            unsafe { FRAMEBUF_BINARRAY.extract_sized_view_unchecked::<W, H>(offset_x, offset_y) };
-        let display_width = OLED_DISPLAY_HEIGHT;
-        let display_height = OLED_DISPLAY_WIDTH;
+        // The panel is 32 px wide and 128 px tall: `offset_x` spans the
+        // 32 px width (`OLED_DISPLAY_WIDTH`), `offset_y` the 128 px height
+        // (`OLED_DISPLAY_HEIGHT`).
+        let display_width = OLED_DISPLAY_WIDTH;
+        let display_height = OLED_DISPLAY_HEIGHT;
+        if offset_x >= display_width || offset_y >= display_height {
+            return;
+        }
+        let draw_w = min(W, display_width - offset_x);
+        let draw_h = min(H, display_height - offset_y);
 
         let image = image.read();
 
-        for y in 0..H {
-            if y + offset_y >= display_height {
-                break;
-            }
-            for x in 0..W {
-                if x + offset_x >= display_width {
-                    break;
+        for y in 0..draw_h {
+            for x in 0..draw_w {
+                let on = image.get_pixel(x, y).unwrap_or(false);
+                unsafe {
+                    FRAMEBUF_BINARRAY.set(
+                        u16::from(offset_x + x),
+                        u16::from(offset_y + y),
+                        on,
+                    );
                 }
-                view.set(u16::from(x), u16::from(y), image.get_pixel(x, y).unwrap());
             }
-        }
-        for y in offset_y..(min(display_height, offset_y + H)) {
-            let block = y / OLED_BLOCK_ROWS;
-            unsafe { DIRTY |= 1 << block }
+            let block = (offset_y + y) / OLED_BLOCK_ROWS;
+            unsafe { DIRTY |= 1_u16 << block };
         }
     }
 }
