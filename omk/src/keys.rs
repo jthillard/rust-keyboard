@@ -521,10 +521,26 @@ pub struct MouseButton<const BUTTON: u8>;
 
 impl<User: Keyboard, const BUTTON: u8> CustomKey<User> for MouseButton<BUTTON> {
     fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
-        mouse_click_press(BUTTON);
+        const {
+            assert!(
+                BUTTON >= 1 && BUTTON <= 8,
+                "MouseButton: button must be in 1..=8"
+            )
+        };
+        // SAFETY: the const assert above guarantees BUTTON is in 1..=8, which is
+        // the required HID button range for mouse_click_press.
+        unsafe { mouse_click_press(BUTTON) };
     }
     fn on_released(&self, _: &mut OmkKeyboard<User>) {
-        mouse_click_release(BUTTON);
+        const {
+            assert!(
+                BUTTON >= 1 && BUTTON <= 8,
+                "MouseButton: button must be in 1..=8"
+            )
+        };
+        // SAFETY: the const assert above guarantees BUTTON is in 1..=8, which is
+        // the required HID button range for mouse_click_release.
+        unsafe { mouse_click_release(BUTTON) };
     }
 }
 
