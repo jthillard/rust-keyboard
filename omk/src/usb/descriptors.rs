@@ -322,7 +322,10 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
                 address = KEYBOARD_PRODUCT_STRING.as_ptr().cast();
                 size = KEYBOARD_PRODUCT_STRING.len();
             }
-            _ => panic!(),
+            _ => {
+                address = ProgmemPtr::new(null());
+                size = 0;
+            }
         },
         c if c == HidDescriptorTypes::HidHid as u8 => match interface_number {
             c if c == InterfaceDescriptors::Keyboard as u8 => {
@@ -337,7 +340,10 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
                 address = CONSUMER_HID.cast();
                 size = CONSUMER_HID.len();
             }
-            _ => panic!(),
+            _ => {
+                address = ProgmemPtr::new(null());
+                size = 0;
+            }
         },
         c if c == HidDescriptorTypes::HidReport as u8 => match interface_number {
             c if c == InterfaceDescriptors::Keyboard as u8 => {
@@ -352,7 +358,10 @@ pub unsafe extern "C" fn CALLBACK_USB_GetDescriptor(
                 address = CONSUMER_DESCRIPTOR.as_ptr().cast();
                 size = CONSUMER_DESCRIPTOR.len();
             }
-            _ => panic!(),
+            _ => {
+                address = ProgmemPtr::new(null());
+                size = 0;
+            }
         },
         _ => {
             address = ProgmemPtr::new(null());
