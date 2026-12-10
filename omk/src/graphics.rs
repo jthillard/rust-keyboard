@@ -353,27 +353,29 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         offset_x: u8,
         offset_y: u8,
     ) {
-        let mut view =
-            unsafe { FRAMEBUF_BINARRAY.extract_sized_view_unchecked::<W, H>(offset_x, offset_y) };
-        let display_width = OLED_DISPLAY_HEIGHT;
-        let display_height = OLED_DISPLAY_WIDTH;
+        let display_width = OLED_DISPLAY_WIDTH;
+        let display_height = OLED_DISPLAY_HEIGHT;
+        if offset_x >= display_width || offset_y >= display_height {
+            return;
+        }
+        let draw_w = min(W, display_width - offset_x);
+        let draw_h = min(H, display_height - offset_y);
 
         let image = image.read();
 
-        for y in 0..H {
-            if y + offset_y >= display_height {
-                break;
-            }
-            for x in 0..W {
-                if x + offset_x >= display_width {
-                    break;
+        for y in 0..draw_h {
+            for x in 0..draw_w {
+                let on = image.get_pixel(x, y).unwrap_or(false);
+                unsafe {
+                    FRAMEBUF_BINARRAY.set(
+                        u16::from(offset_x + x),
+                        u16::from(offset_y + y),
+                        on,
+                    );
                 }
-                view.set(u16::from(x), u16::from(y), image.get_pixel(x, y).unwrap());
             }
-        }
-        for y in offset_y..(min(display_height, offset_y + H)) {
-            let block = y / OLED_BLOCK_ROWS;
-            unsafe { DIRTY |= 1 << block }
+            let block = (offset_y + y) / OLED_BLOCK_ROWS;
+            unsafe { DIRTY |= 1_u16 << block };
         }
     }
 }
