@@ -353,8 +353,11 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
         offset_x: u8,
         offset_y: u8,
     ) {
-        let display_width = OLED_DISPLAY_WIDTH;
-        let display_height = OLED_DISPLAY_HEIGHT;
+        // The framebuffer is stored transposed: `Array2D<OLED_DISPLAY_HEIGHT,
+        // OLED_DISPLAY_WIDTH>` with stride `OLED_DISPLAY_HEIGHT` (32), so the
+        // `offset_x` axis spans 32 columns and `offset_y` spans 128 rows.
+        let display_width = OLED_DISPLAY_HEIGHT;
+        let display_height = OLED_DISPLAY_WIDTH;
         if offset_x >= display_width || offset_y >= display_height {
             return;
         }
