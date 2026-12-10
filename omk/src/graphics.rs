@@ -332,16 +332,19 @@ impl<User: Keyboard + PrivateConfig> OmkKeyboard<User> {
     }
 
     pub fn draw_text<T: Iterator<Item = char>>(text: T, mut offset_x: u8, mut offset_y: u8) {
+        // The framebuffer is stored transposed: `Array2D<OLED_DISPLAY_HEIGHT,
+        // OLED_DISPLAY_WIDTH>` with stride `OLED_DISPLAY_HEIGHT` (32). The
+        // `offset_x` axis is therefore 32 wide and `offset_y` is 128 long.
         for ascii in text {
-            if offset_x + User::CHAR_WIDTH > OLED_DISPLAY_WIDTH {
+            if offset_x.saturating_add(User::CHAR_WIDTH) > OLED_DISPLAY_HEIGHT {
                 offset_x = 0;
-                offset_y += User::CHAR_HEIGHT;
+                offset_y = offset_y.saturating_add(User::CHAR_HEIGHT);
             }
-            if offset_y + User::CHAR_HEIGHT > OLED_DISPLAY_HEIGHT {
+            if offset_y.saturating_add(User::CHAR_HEIGHT) > OLED_DISPLAY_WIDTH {
                 break;
             }
             Self::draw_char(ascii, offset_x, offset_y);
-            offset_x += User::CHAR_WIDTH;
+            offset_x = offset_x.saturating_add(User::CHAR_WIDTH);
         }
     }
 
