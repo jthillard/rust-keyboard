@@ -3,11 +3,11 @@
 
 use core::cell::SyncUnsafeCell;
 
-use keyboard_macros::key_alias;
+use keyboard_macros::{key, key_alias};
 
 use crate::{
     Keyboard, OmkKeyboard, is_master,
-    keymap::{ConsumerKey, CustomKey, Key},
+    keymap::{ConsumerKey, CustomKey, Key, KeyConfig, KeyContext, KeyPos},
     serial::wait_for_next_serial_interrupt,
     usb::{
         mouse_click_press, mouse_click_release, mouse_left_click_press, mouse_left_click_release,
@@ -367,31 +367,55 @@ pub const MS_BT3: &MouseButton<3> = &MouseButton;
 /// Represents a no-operation key that does nothing when pressed.
 pub struct NoOpKey;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for NoOpKey {}
 
 /// Represents a key that changes the current layer up by a specified amount.
 pub struct LayerUp(pub u8);
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for LayerUp {
     /// Moves the keyboard to the specified layer when the key is pressed.
     fn on_pressed(&self, keyboard: &mut OmkKeyboard<User>) {
         keyboard.layer_up(self.0);
+    }
+    fn config_check<C: [const] KeyContext<User>>(
+        &self,
+        _ctx: &C,
+        _pos: KeyPos,
+    ) -> Result<(), &'static str> {
+        if self.0 as usize >= User::LAYER_COUNT {
+            return Err("layer-up amount is outside of the layer range");
+        }
+        Ok(())
     }
 }
 
 /// Represents a key that changes the current layer down by a specified amount.
 pub struct LayerDown(pub u8);
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for LayerDown {
     /// Moves the keyboard to the specified layer when the key is pressed.
     fn on_pressed(&self, keyboard: &mut OmkKeyboard<User>) {
         keyboard.layer_down(self.0);
+    }
+    fn config_check<C: [const] KeyContext<User>>(
+        &self,
+        _ctx: &C,
+        _pos: KeyPos,
+    ) -> Result<(), &'static str> {
+        if self.0 as usize >= User::LAYER_COUNT {
+            return Err("layer-down amount is outside of the layer range");
+        }
+        Ok(())
     }
 }
 
 /// go to designated layer while hold
 pub struct LayerHold(pub u8);
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for LayerHold {
     /// Move to specified layer when pressed
     fn on_pressed(&self, keyboard: &mut OmkKeyboard<User>) {
@@ -407,11 +431,22 @@ impl<User: Keyboard> CustomKey<User> for LayerHold {
     ) {
         keyboard.layer = key_actual_layer;
     }
+    fn config_check<C: [const] KeyContext<User>>(
+        &self,
+        _ctx: &C,
+        _pos: KeyPos,
+    ) -> Result<(), &'static str> {
+        if self.0 as usize >= User::LAYER_COUNT {
+            return Err("layer-hold target is outside of the layer range");
+        }
+        Ok(())
+    }
 }
 
 /// Represents a key that transparently passes the key press to the layer above.
 pub struct TransparentUp;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for TransparentUp {
     /// Delegates the key press to the key in the layer above.
     fn complete_on_pressed(&self, keyboard: &mut OmkKeyboard<User>, row: u8, column: u8) {
@@ -433,10 +468,33 @@ impl<User: Keyboard> CustomKey<User> for TransparentUp {
             .get_key(layer, row, column)
             .complete_on_pressed(keyboard, row, column);
     }
+    fn config_check<C: [const] KeyContext<User>>(
+        &self,
+        ctx: &C,
+        pos: KeyPos,
+    ) -> Result<(), &'static str> {
+        // At runtime `TransparentUp` looks at `get_layer_up(1)`, i.e. the
+        // previous (lower-index) layer. At layer 0 there is nothing to inherit.
+        let Some(shadowed_layer) = pos.layer.checked_sub(1) else {
+            return Err("transparent key is on the base layer and has no key to inherit");
+        };
+        // Ask the key it shadows to validate itself. The logical position is
+        // kept as `pos`, so the shadowed key sees the same position as this
+        // transparent key.
+        ctx.check_key(
+            KeyPos {
+                layer: shadowed_layer,
+                ..pos
+            },
+            pos,
+        );
+        Ok(())
+    }
 }
 
 pub struct Reset;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for Reset {
     fn on_pressed(&self, _keyboard: &mut OmkKeyboard<User>) {
         // On the slave side, wait for a serial communication to sync the key before the reset
@@ -497,10 +555,31 @@ impl<
     }
 }
 
+const impl<
+    User: Keyboard,
+    K1: [const] KeyConfig<User>,
+    K2: [const] KeyConfig<User>,
+    K3: [const] KeyConfig<User>,
+    K4: [const] KeyConfig<User>,
+> KeyConfig<User> for TapDance<K1, K2, K3, K4>
+{
+    fn config_check<C: [const] KeyContext<User>>(
+        &self,
+        ctx: &C,
+        pos: KeyPos,
+    ) -> Result<(), &'static str> {
+        self.tap.config_check(ctx, pos)?;
+        self.hold.config_check(ctx, pos)?;
+        self.double_tap.config_check(ctx, pos)?;
+        self.tap_hold.config_check(ctx, pos)
+    }
+}
+
 macro_rules! mouse_movement {
     ($struct:ident, $field:ident) => {
         pub struct $struct;
 
+        #[key]
         impl<User: Keyboard> CustomKey<User> for $struct {
             fn on_pressed(&self, keyboard: &mut OmkKeyboard<User>) {
                 keyboard.mouse_state.$field = true;
@@ -519,6 +598,7 @@ mouse_movement! { MouseRight, right }
 
 pub struct MouseButton<const BUTTON: u8>;
 
+#[key]
 impl<User: Keyboard, const BUTTON: u8> CustomKey<User> for MouseButton<BUTTON> {
     fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
         mouse_click_press(BUTTON);
@@ -530,6 +610,7 @@ impl<User: Keyboard, const BUTTON: u8> CustomKey<User> for MouseButton<BUTTON> {
 
 pub struct MouseLeftClick;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for MouseLeftClick {
     fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
         mouse_left_click_press();
@@ -541,6 +622,7 @@ impl<User: Keyboard> CustomKey<User> for MouseLeftClick {
 
 pub struct MouseRightClick;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for MouseRightClick {
     fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
         mouse_right_click_press();
@@ -552,6 +634,7 @@ impl<User: Keyboard> CustomKey<User> for MouseRightClick {
 
 pub struct MouseWheelClick;
 
+#[key]
 impl<User: Keyboard> CustomKey<User> for MouseWheelClick {
     fn on_pressed(&self, _: &mut OmkKeyboard<User>) {
         mouse_wheel_click_press();
@@ -563,4 +646,8 @@ impl<User: Keyboard> CustomKey<User> for MouseWheelClick {
 
 pub struct DummyKey;
 
+/// A placeholder key that does nothing.
+pub const DUMMY: &DummyKey = &DummyKey;
+
+#[key]
 impl<User: Keyboard> CustomKey<User> for DummyKey {}

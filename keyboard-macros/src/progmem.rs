@@ -53,9 +53,6 @@ pub(crate) fn progmem_impl(_args: TokenStream, input: TokenStream) -> proc_macro
 
                 progmem::ProgmemRef::<#ty>::new(&raw const PROGMEM_STORAGE)
             }
-
-
-
         ),
         semi_token: input.semi_token,
     }

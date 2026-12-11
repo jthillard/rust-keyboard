@@ -79,22 +79,24 @@ pub fn rotary_oled_task(state: i8) {
     );
 }
 
-pub fn draw_key(_keyboard: &mut Kb, mut column: u8, mut row: u8, pressed: bool) {
+pub fn draw_key(_keyboard: &mut Kb, mut column: u8, row: u8, pressed: bool) {
+    // `column` is a global keymap column (left hand first) and `row` is the
+    // row within the hand, so the hand is selected by the column.
     if is_master() {
-        if row >= UserKeyboard::ROWS_PER_HAND as u8 {
+        if column >= UserKeyboard::COLUMNS_PER_HAND as u8 {
             return;
         }
     } else {
-        if row < UserKeyboard::ROWS_PER_HAND as u8 {
+        if column < UserKeyboard::COLUMNS_PER_HAND as u8 {
             return;
         }
-        row -= UserKeyboard::ROWS_PER_HAND as u8;
+        column -= UserKeyboard::COLUMNS_PER_HAND as u8;
         column = 5 - column;
     }
 
     let mut offset: (i8, u8) = (if is_left() { 5 } else { -2 - 24 }, 61);
 
-    if row == UserKeyboard::ROWS_PER_HAND as u8 - 1 {
+    if row == UserKeyboard::MATRIX_ROWS as u8 - 1 {
         offset.0 += 6;
         if column == 4 {
             offset.1 += 1;
