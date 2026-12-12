@@ -9,6 +9,7 @@
     const_default,
     const_destruct,
     const_array,
+    const_try,
     derive_const,
     min_generic_const_args
 )]
@@ -27,6 +28,9 @@
     clippy::missing_errors_doc,
     clippy::struct_excessive_bools
 )]
+
+// Lets the `#[key]`/`#[keymap]` macros refer to `omk::...` even inside `omk`.
+extern crate self as omk;
 
 use avr_base::{
     pins::Pin,
@@ -59,7 +63,8 @@ pub use limited_storage::Oom;
 use lufa_rs::{USB_Init, USB_USBTask};
 
 pub use keyboard_macros::{
-    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, progmem,
+    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, key,
+    keymap, progmem,
 };
 
 pub mod atomic;
@@ -88,9 +93,11 @@ pub trait Keyboard:
 {
     type const LAYER_COUNT: usize;
 
+    /// Number of rows of the whole keymap: both hands side by side.
     type const MATRIX_ROWS: usize;
+    /// Number of columns of the whole keymap: both hands side by side.
     type const MATRIX_COLUMNS: usize;
-    /// Smallest type containing at least `MATRIX_ROWS` bits
+    /// Smallest type containing at least `COLUMNS_PER_HAND` bits
     type MatrixRowType: PartialEq
         + BitAnd<Output = Self::MatrixRowType>
         + BitOrAssign
@@ -99,8 +106,8 @@ pub trait Keyboard:
         + Copy
         + const From<u8> = u8;
 
-    const ROW_PINS: [Pin; Self::ROWS_PER_HAND];
-    const COL_PINS: [Pin; Self::MATRIX_COLUMNS];
+    const ROW_PINS: [Pin; Self::MATRIX_ROWS];
+    const COL_PINS: [Pin; Self::COLUMNS_PER_HAND];
     const LEFT_ENCODER_PIN1: Pin;
     const LEFT_ENCODER_PIN2: Pin;
     const RIGHT_ENCODER_PIN1: Pin;
@@ -133,12 +140,12 @@ pub trait Keyboard:
     const MATRIX_ROW_SHIFTER: Self::MatrixRowType = if is_left() {
         1
     } else {
-        1 << (Self::MATRIX_COLUMNS - 1)
+        1 << (Self::COLUMNS_PER_HAND - 1)
     }
     .into();
 
-    const THIS_HAND_OFFSET: usize = if is_right() { Self::ROWS_PER_HAND } else { 0 };
-    const OTHER_HAND_OFFSET: usize = Self::ROWS_PER_HAND - Self::THIS_HAND_OFFSET;
+    const THIS_HAND_OFFSET: usize = if is_right() { Self::MATRIX_ROWS } else { 0 };
+    const OTHER_HAND_OFFSET: usize = Self::MATRIX_ROWS - Self::THIS_HAND_OFFSET;
 
     const MOUSE_BASE_SPEED: u8 = 1;
     const MOUSE_MAX_SPEED: u8 = 12;
@@ -153,6 +160,11 @@ pub trait Keyboard:
 
     fn rotary_encoder_handler(_keyboard: &mut OmkKeyboard<Self>, _rotation: (i8, i8)) {}
 
+    /// Called when the state of a key changes.
+    ///
+    /// `column` and `row` are global keymap coordinates — converted from the
+    /// physical matrix coordinates once, right after scanning: `row` in
+    /// `0..MATRIX_ROWS`, `column` in `0..MATRIX_COLUMNS`, left hand first.
     fn key_changed(_keyboard: &mut OmkKeyboard<Self>, _column: u8, _row: u8, _pressed: bool) {}
 
     #[cfg(feature = "oled")]
@@ -164,7 +176,12 @@ pub trait Keyboard:
 }
 
 pub trait PrivateConfig {
-    type const ROWS_PER_HAND: usize;
+    /// Number of physical matrix columns handled by one hand:
+    /// `MATRIX_COLUMNS / 2`.
+    type const COLUMNS_PER_HAND: usize;
+    /// Number of rows of the physical scanning matrix, both hands:
+    /// `MATRIX_ROWS * 2`.
+    type const MATRIX_SCAN_ROWS: usize;
     type const MATRIX_KEYS_COUNT: usize;
     type const FONT_SIZE: usize;
     type const FONT_WIDTH: u8;
@@ -179,9 +196,9 @@ pub type UnPressHandler<User> =
 pub struct OmkKeyboard<User: Keyboard + PrivateConfig> {
     user: User,
 
-    raw_matrix: [User::MatrixRowType; User::ROWS_PER_HAND],
-    previous_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
-    current_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    raw_matrix: [User::MatrixRowType; User::MATRIX_ROWS],
+    previous_matrix: [User::MatrixRowType; User::MATRIX_SCAN_ROWS],
+    current_matrix: [User::MatrixRowType; User::MATRIX_SCAN_ROWS],
 
     layer: u8,
     keys_actual_layer: [i8; User::MATRIX_KEYS_COUNT],
@@ -409,30 +426,31 @@ impl<User: Keyboard> OmkKeyboard<User> {
     pub const fn layer_down(&mut self, count: u8) {
         self.layer -= count;
     }
-    pub fn get_key(&self, layer: u8, column: u8, row: u8) -> &'static dyn CustomKey<User> {
+    /// Fetch the key at `layer`, `row`, `column`.
+    ///
+    /// Coordinates are global keymap coordinates: `row` in `0..MATRIX_ROWS`,
+    /// `column` in `0..MATRIX_COLUMNS` (left hand first). The lookup indexes
+    /// the keymap directly, with no arithmetic.
+    pub fn get_key(&self, layer: u8, row: u8, column: u8) -> &'static dyn CustomKey<User> {
         User::KEYMAP
             .at(layer as usize)
-            .at((column
-                + (row % User::ROWS_PER_HAND as u8) * User::MATRIX_COLUMNS as u8 * 2
-                + if row >= User::ROWS_PER_HAND as u8 {
-                    User::MATRIX_COLUMNS as u8
-                } else {
-                    0
-                }) as usize)
+            .at(row as usize)
+            .at(column as usize)
             .read()
     }
 
+    /// `row` and `column` are global keymap coordinates (see [`Self::get_key`]).
     pub fn key_pressed(&mut self, column: u8, row: u8) {
-        self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
+        self.keys_actual_layer[row as usize * User::MATRIX_COLUMNS + column as usize] =
             self.layer.cast_signed();
 
-        let key = self.get_key(self.layer, column, row);
+        let key = self.get_key(self.layer, row, column);
         match self.next_press_handler_override.take() {
             None => key.complete_on_pressed(self, row, column),
             Some((fun, i)) => {
                 // Encode handler slot as a negative sentinel: slot 0 -> -1, etc.
                 // This avoids colliding with valid layer indices (>= 0).
-                self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize] =
+                self.keys_actual_layer[row as usize * User::MATRIX_COLUMNS + column as usize] =
                     -(i.cast_signed() + 1);
                 unsafe {
                     self.release_handler_overrides.access(i).1 = self.layer;
@@ -442,16 +460,17 @@ impl<User: Keyboard> OmkKeyboard<User> {
         }
     }
 
+    /// `row` and `column` are global keymap coordinates (see [`Self::get_key`]).
     pub fn key_released(&mut self, column: u8, row: u8) {
         let key_actual_layer =
-            self.keys_actual_layer[(row * User::MATRIX_COLUMNS as u8 + column) as usize];
+            self.keys_actual_layer[row as usize * User::MATRIX_COLUMNS + column as usize];
         if key_actual_layer >= 0 {
-            self.get_key(key_actual_layer.cast_unsigned(), column, row)
+            self.get_key(key_actual_layer.cast_unsigned(), row, column)
                 .complete_on_released(self, row, column, key_actual_layer.cast_unsigned());
         } else {
             let slot = ((-key_actual_layer).cast_unsigned() - 1) as u8;
             let (fun, layer) = unsafe { self.release_handler_overrides.pop(slot) };
-            let key = self.get_key(layer, column, row);
+            let key = self.get_key(layer, row, column);
             fun(key, row, column, layer, self);
         }
     }

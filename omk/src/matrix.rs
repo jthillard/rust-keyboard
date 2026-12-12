@@ -83,7 +83,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
 
         // For each col...
         let mut row_shifter = User::MATRIX_ROW_SHIFTER;
-        for col_index in 0..User::MATRIX_COLUMNS {
+        for col_index in 0..User::COLUMNS_PER_HAND {
             let pin_state = Self::read_matrix_pin(User::COL_PINS[col_index]);
 
             // Populate the matrix row with the state of the col pin
@@ -105,10 +105,10 @@ impl<User: Keyboard> OmkKeyboard<User> {
 
     /// Initializes the keyboard matrix by setting all rows and columns to their default states.
     pub fn matrix_init(&self) {
-        for row in 0..User::ROWS_PER_HAND {
+        for row in 0..User::MATRIX_ROWS {
             let _ = Self::unselect_row(row as u8);
         }
-        for col in 0..User::MATRIX_COLUMNS {
+        for col in 0..User::COLUMNS_PER_HAND {
             Self::gpio_atomic_set_pin_input_high(User::COL_PINS[col]);
         }
     }
@@ -117,8 +117,8 @@ impl<User: Keyboard> OmkKeyboard<User> {
     ///
     /// Returns `true` if the matrix state has changed, or `false` otherwise.
     pub fn matrix_scan(&mut self) -> bool {
-        let mut new_matrix = [0.into(); User::ROWS_PER_HAND];
-        for row in 0..User::ROWS_PER_HAND {
+        let mut new_matrix = [0.into(); User::MATRIX_ROWS];
+        for row in 0..User::MATRIX_ROWS {
             Self::matrix_read_cols_on_row(&mut new_matrix, row as u8);
         }
 
@@ -146,28 +146,38 @@ impl<User: Keyboard> OmkKeyboard<User> {
         let changed = our_matrix_changed
             || unsafe {
                 self.previous_matrix
-                    [User::OTHER_HAND_OFFSET..(User::OTHER_HAND_OFFSET + User::ROWS_PER_HAND)]
-                    .as_mut_array::<{ User::ROWS_PER_HAND }>()
+                    [User::OTHER_HAND_OFFSET..(User::OTHER_HAND_OFFSET + User::MATRIX_ROWS)]
+                    .as_mut_array::<{ User::MATRIX_ROWS }>()
                     .unwrap_unchecked()
                     != self.current_matrix
-                        [User::OTHER_HAND_OFFSET..(User::OTHER_HAND_OFFSET + User::ROWS_PER_HAND)]
+                        [User::OTHER_HAND_OFFSET..(User::OTHER_HAND_OFFSET + User::MATRIX_ROWS)]
                         .as_mut_array()
                         .unwrap_unchecked()
             };
         if changed {
-            for row in 0..User::MATRIX_ROWS as u8 {
+            for row in 0..(User::MATRIX_ROWS * 2) as u8 {
                 if self.previous_matrix[row as usize] != self.current_matrix[row as usize] {
-                    for column in 0..User::MATRIX_COLUMNS as u8 {
+                    for column in 0..User::COLUMNS_PER_HAND as u8 {
                         let mut column_mask: User::MatrixRowType = 1.into();
                         column_mask <<= column;
                         let current_press = self.current_matrix[row as usize] & column_mask;
                         if self.previous_matrix[row as usize] & column_mask != current_press {
+                            // Convert the physical matrix position into global
+                            // keymap coordinates once, right after scanning:
+                            // everything downstream works with those.
+                            let keymap_row = row % (User::MATRIX_ROWS as u8);
+                            let keymap_column = column
+                                + if row >= User::MATRIX_ROWS as u8 {
+                                    User::COLUMNS_PER_HAND as u8
+                                } else {
+                                    0
+                                };
                             if current_press == 0.into() {
-                                User::key_changed(self, column, row, false);
-                                self.key_released(column, row);
+                                User::key_changed(self, keymap_column, keymap_row, false);
+                                self.key_released(keymap_column, keymap_row);
                             } else {
-                                User::key_changed(self, column, row, true);
-                                self.key_pressed(column, row);
+                                User::key_changed(self, keymap_column, keymap_row, true);
+                                self.key_pressed(keymap_column, keymap_row);
                             }
                         }
                     }
@@ -188,8 +198,7 @@ impl<User: Keyboard> OmkKeyboard<User> {
     /// Debounces the matrix state to filter out noise and ensure stable key detection.
     fn debounce(&mut self, changed: bool) -> bool {
         let self_matrix = unsafe {
-            self.current_matrix
-                [User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::ROWS_PER_HAND]
+            self.current_matrix[User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::MATRIX_ROWS]
                 .as_mut_array()
                 .unwrap_unchecked()
         };

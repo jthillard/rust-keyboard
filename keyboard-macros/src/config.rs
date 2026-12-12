@@ -31,7 +31,7 @@ pub fn user_config_impl(_args: TokenStream, item: TokenStream) -> TokenStream {
     }
 
     let keymap = quote! {
-        type KeymapType = omk::keymap::Keymap<Self, { Self::LAYER_COUNT }>;
+        type KeymapType = omk::keymap::Keymap<Self>;
     }
     .into();
     t.items.push(parse_macro_input!(keymap as syn::ImplItem));
