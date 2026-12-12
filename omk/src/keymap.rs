@@ -74,10 +74,6 @@ impl<User: Keyboard> CustomKey<User> for ConsumerKey {
 }
 
 /// A position inside the keymap.
-///
-/// `layer` is the layer index; `row` and `col` are global keymap coordinates:
-/// `row` in `0..MATRIX_ROWS` and `col` in `0..MATRIX_COLUMNS`, left hand first
-/// — exactly what [`OmkKeyboard::get_key`] indexes with.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct KeyPos {
     pub layer: usize,
@@ -91,10 +87,6 @@ pub struct KeyPos {
 /// It can use [`KeyContext::check_key`] to run the configuration check of any
 /// other key of the keymap. This is how a transparent key can ask the key it
 /// shadows to validate itself.
-///
-/// This trait is only ever used during const evaluation. It is implemented by
-/// code generated around the keymap definition, and therefore never exists at
-/// runtime.
 pub const trait KeyContext<User: Keyboard> {
     /// Run the configuration check of the key located at `at`, aborting
     /// compilation if it fails.
@@ -107,15 +99,12 @@ pub const trait KeyContext<User: Keyboard> {
 
 /// Compile-time configuration validation for a key.
 ///
-/// This is deliberately a *different* trait than [`CustomKey`]: `CustomKey` is
-/// used through trait objects (`&dyn CustomKey<User>`) and dynamic dispatch is
-/// not available during const evaluation. Implementing this trait is still
-/// simple: the default implementation is a no-op, so most keys only need
-/// `const impl<User: Keyboard> KeyConfig<User> for MyKey {}`, or simply
-/// `#[key]` on their `impl<User: Keyboard> CustomKey<User> for MyKey` block
-/// (see the `key` attribute macro).
+/// This is deliberately a *different* trait than [`CustomKey`]
 ///
-/// A key that has something to validate overrides `config_check`:
+/// it is auto-implemented by usage of the `#[key]` macro on a
+/// `impl CustomKey<User> for MyKey {}` bloc
+///
+/// A key that has something to validate overrides `config_check`
 ///
 /// ```rust,ignore
 /// const impl<User: Keyboard> KeyConfig<User> for MyKey {
@@ -127,7 +116,7 @@ pub const trait KeyContext<User: Keyboard> {
 ///         // Validate myself, then maybe ask another key to validate itself:
 ///         // here the key on the previous layer, at the same position.
 ///         let previous_layer = pos.layer.saturating_sub(1);
-///         ctx.check_key(KeyPos { layer: previous_layer, ..pos }, pos);
+///         ctx.check_key(KeyPos { layer: previous_layer, ..pos }, pos)?;
 ///         Ok(())
 ///     }
 /// }
@@ -148,11 +137,7 @@ pub const trait KeyConfig<User: Keyboard> {
 }
 
 /// Run the configuration check of `key`.
-///
-/// This is the monomorphic entry point used by the code generated for the
-/// keymap: because the concrete key type is known here, the const-evaluator can
-/// perform static dispatch (trait objects and function pointers cannot be
-/// called in const contexts).
+/// needed for reduced type inference boilerplate (explicit User)
 pub const fn run_config_check<User, K, C>(key: &K, ctx: &C, pos: KeyPos) -> Result<(), &'static str>
 where
     User: Keyboard,
@@ -165,7 +150,7 @@ where
 /// A row of a layer: both hands side by side, left hand first.
 pub type Row<User> = [&'static dyn CustomKey<User>; <User as Keyboard>::MATRIX_COLUMNS];
 
-/// A layer of the keymap: one row per keymap row.
+/// A layer of the keymap
 pub type Layer<User> = [Row<User>; <User as Keyboard>::MATRIX_ROWS];
 
 /// Marker proving that a keymap went through the compile-time check.

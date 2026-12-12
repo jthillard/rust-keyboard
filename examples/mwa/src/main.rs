@@ -123,7 +123,7 @@ static KEYMAP: Keymap<UserKeyboard> = {
         ],
         [
             [KC_F12, KC_F1 , KC_F2 , KC_F3 , KC_F4 , KC_F5 ,                 KC_F6 , KC_F7 , KC_F8 , KC_F9 , KC_F10, KC_F11],
-            [TAB   , BRI_UP, HOME  , ARRO_U, END   , PAGEUP,                 DUMMY, MS_BT1, MS_UP , MS_BT2, RESET , BCKSPC],
+            [TAB   , BRI_UP, HOME  , ARRO_U, END   , PAGEUP,                 NO_OP , MS_BT1, MS_UP , MS_BT2, RESET , BCKSPC],
             [L_SHFT, BRI_DO, ARRO_L, ARRO_D, ARRO_R, PAGEDW,                 KP_MIN, MS_LFT, MS_DWN, MS_RGT, KP_0  , ENTER],
             [L_SHFT, PLAYPS, VOL_DO, MUTE  , VOL_UP, NO_OP ,                 PREV_T, NEXT_T, MS_BT3, DOT   , SLASH , R_SHFT],
                     [L_GUI , L_ALT , NO_OP , SPACE , L_CTRL, NO_OP , NO_OP , R_CTRL, SPACE , R_ALT , L_ALT , R_GUI],

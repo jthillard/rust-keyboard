@@ -360,7 +360,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRef<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        debug_assert!(index < N,);
+        assert!(index < N,);
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,
@@ -373,7 +373,7 @@ impl<'a, T, const N: usize> IndexByValue<usize> for EepromRefMut<'a, [T; N]> {
 
     #[inline(always)]
     fn at(&self, index: usize) -> Self::Data {
-        debug_assert!(index < N,);
+        assert!(index < N,);
         EepromRef {
             ptr: self.ptr.cast::<T>().wrapping_add(index),
             _phantom: PhantomData,

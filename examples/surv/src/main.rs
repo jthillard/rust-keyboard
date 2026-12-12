@@ -29,9 +29,8 @@ mod private;
 
 #[cfg(not(surv_private))]
 mod private {
-    use omk::keys::DummyKey;
-
-    pub const PRIVK1: &DummyKey = &DummyKey;
+    use omk::keys::NoOpKey;
+    pub const PRIVK1: &NoOpKey = &NoOpKey;
 }
 
 use crate::private::PRIVK1;

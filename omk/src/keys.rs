@@ -382,10 +382,10 @@ impl<User: Keyboard> CustomKey<User> for LayerUp {
     fn config_check<C: [const] KeyContext<User>>(
         &self,
         _ctx: &C,
-        _pos: KeyPos,
+        pos: KeyPos,
     ) -> Result<(), &'static str> {
-        if self.0 as usize >= User::LAYER_COUNT {
-            return Err("layer-up amount is outside of the layer range");
+        if self.0 as usize - pos.layer >= User::LAYER_COUNT {
+            return Err("layer-up target is outside of the layer range");
         }
         Ok(())
     }
@@ -403,10 +403,10 @@ impl<User: Keyboard> CustomKey<User> for LayerDown {
     fn config_check<C: [const] KeyContext<User>>(
         &self,
         _ctx: &C,
-        _pos: KeyPos,
+        pos: KeyPos,
     ) -> Result<(), &'static str> {
-        if self.0 as usize >= User::LAYER_COUNT {
-            return Err("layer-down amount is outside of the layer range");
+        if pos.layer + self.0 as usize >= User::LAYER_COUNT {
+            return Err("layer-down target is outside of the layer range");
         }
         Ok(())
     }
@@ -643,11 +643,3 @@ impl<User: Keyboard> CustomKey<User> for MouseWheelClick {
         mouse_wheel_click_release();
     }
 }
-
-pub struct DummyKey;
-
-/// A placeholder key that does nothing.
-pub const DUMMY: &DummyKey = &DummyKey;
-
-#[key]
-impl<User: Keyboard> CustomKey<User> for DummyKey {}

@@ -85,9 +85,6 @@ pub fn keymap_impl(args: TokenStream, input: TokenStream) -> TokenStream {
                 .into();
             };
             for (col_idx, key) in keys.elems.iter().enumerate() {
-                // The declaration coordinates are the keymap coordinates: no
-                // hand split, no offset, the array literal is used as-is for
-                // both the check and the runtime storage.
                 arms.push(quote_spanned! {key.span()=>
                     (#layer_idx, #row_idx, #col_idx) => {
                         match omk::keymap::run_config_check::<#user, _, _>(
