@@ -2,7 +2,8 @@
 //! It provides the foundation for defining and managing keyboard layers and key actions.
 
 use crate::{
-    Keyboard, OmkKeyboard, PrivateConfig,
+    Keyboard, OmkKeyboard,
+    primitive::{IndexByValue, progmem::ProgmemRef},
     usb::{
         add_consumer_code, clear_consumer_code,
         events::{add_code, remove_code},
@@ -68,12 +69,38 @@ impl<User: Keyboard> CustomKey<User> for ConsumerKey {
     }
 }
 
-/// Represents a single layer in the keymap.
-///
-/// Each layer is a flat "2D" array of custom keys.
-pub type Layer<User> = [&'static dyn CustomKey<User>; <User as PrivateConfig>::MATRIX_KEYS_COUNT];
+/// A row of a layer: both hands side by side, left hand first.
+pub type Row<User> = [&'static dyn CustomKey<User>; <User as Keyboard>::MATRIX_COLUMNS];
+
+/// A layer of the keymap
+pub type Layer<User> = [Row<User>; <User as Keyboard>::MATRIX_ROWS];
 
 /// Represents the entire keymap, consisting of multiple layers.
-///
-/// The keymap is a 3D array where each layer contains a 2D array of custom keys.
-pub type Keymap<User> = [Layer<User>; <User as Keyboard>::LAYER_COUNT];
+#[repr(transparent)]
+pub struct Keymap<User: Keyboard> {
+    layers: [Layer<User>; <User as Keyboard>::LAYER_COUNT],
+}
+
+impl<User: Keyboard> Keymap<User> {
+    /// Build a keymap from its layers.
+    pub const fn new(layers: [Layer<User>; <User as Keyboard>::LAYER_COUNT]) -> Self {
+        Self { layers }
+    }
+}
+
+impl<User: Keyboard> IndexByValue<usize> for ProgmemRef<Keymap<User>> {
+    type Data = ProgmemRef<Layer<User>>;
+
+    #[inline(always)]
+    fn at(&self, index: usize) -> Self::Data {
+        debug_assert!(index < User::LAYER_COUNT);
+        // `Keymap` is `repr(transparent)` over its layers array, so this
+        // pointer cast addresses the same layout.
+        let ptr = self
+            .as_ptr()
+            .address()
+            .cast::<Layer<User>>()
+            .wrapping_add(index);
+        unsafe { ProgmemRef::new(ptr) }
+    }
+}
