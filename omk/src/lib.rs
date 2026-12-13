@@ -9,6 +9,7 @@
     const_default,
     const_destruct,
     const_array,
+    const_try,
     derive_const,
     min_generic_const_args
 )]
@@ -27,6 +28,9 @@
     clippy::missing_errors_doc,
     clippy::struct_excessive_bools
 )]
+
+// Lets the `#[key]`/`#[keymap]` macros refer to `omk::...` even inside `omk`.
+extern crate self as omk;
 
 use avr_base::{
     pins::Pin,
@@ -59,7 +63,8 @@ pub use limited_storage::Oom;
 use lufa_rs::{USB_Init, USB_USBTask};
 
 pub use keyboard_macros::{
-    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, progmem,
+    eeprom, entry, image_dimension, include_animation, include_font_plate, include_image, key,
+    keymap, progmem,
 };
 
 pub mod atomic;
