@@ -373,24 +373,24 @@ impl<User: Keyboard + InterruptsHandler<User>> OmkKeyboard<User> {
                 if is_master() {
                     // Copy the matrix in the shared memory
                     shared.master_memory.master_matrix = *kb.current_matrix
-                        [User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::ROWS_PER_HAND]
+                        [User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::MATRIX_ROWS]
                         .as_mut_array()
                         .unwrap_unchecked();
                     Self::master_exec_transactions();
                     // Copy the matrix from the shared memory
                     *kb.current_matrix
-                        [User::OTHER_HAND_OFFSET..User::OTHER_HAND_OFFSET + User::ROWS_PER_HAND]
+                        [User::OTHER_HAND_OFFSET..User::OTHER_HAND_OFFSET + User::MATRIX_ROWS]
                         .as_mut_array()
                         .unwrap_unchecked() = shared.slave_memory.slave_matrix;
                 } else {
                     // Copy the matrix in the shared memory
                     shared.slave_memory.slave_matrix = *kb.current_matrix
-                        [User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::ROWS_PER_HAND]
+                        [User::THIS_HAND_OFFSET..User::THIS_HAND_OFFSET + User::MATRIX_ROWS]
                         .as_mut_array()
                         .unwrap_unchecked();
                     // Copy the matrix from the shared memory
                     *kb.current_matrix
-                        [User::OTHER_HAND_OFFSET..User::OTHER_HAND_OFFSET + User::ROWS_PER_HAND]
+                        [User::OTHER_HAND_OFFSET..User::OTHER_HAND_OFFSET + User::MATRIX_ROWS]
                         .as_mut_array()
                         .unwrap_unchecked() = shared.master_memory.master_matrix;
                 }

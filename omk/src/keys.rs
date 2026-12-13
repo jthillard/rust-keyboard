@@ -560,7 +560,3 @@ impl<User: Keyboard> CustomKey<User> for MouseWheelClick {
         mouse_wheel_click_release();
     }
 }
-
-pub struct DummyKey;
-
-impl<User: Keyboard> CustomKey<User> for DummyKey {}
